@@ -135,8 +135,17 @@ test('sidebar post previews reveal truncated titles on hover and keyboard focus'
   const hydratedSidebar = page.locator('astro-island:not([ssr]):has(#blog-posts-nav)');
 
   await expect(hydratedSidebar).toHaveCount(1);
-  expect(await link.locator('span').evaluate(span => span.scrollWidth > span.clientWidth)).toBe(true);
+  // Titles wrap instead of being cut on one line; nothing in the open year is clipped.
+  const clipped = await nav.locator('.post-year[open] a > span').evaluateAll(
+    spans => spans.filter(span => span.scrollHeight > span.clientHeight + 1 || span.scrollWidth > span.clientWidth + 1).length);
+  expect(clipped).toBe(0);
   await expect(link).toHaveAccessibleName(title);
+  // Series posts show a chapter number and a shared label; the name keeps the full title.
+  const chapter = nav.locator('a[href="/posts/2026/09-23-rag-engineering-10-security-governance/"]');
+  await expect(chapter).toHaveText('Secure and Operate a RAG System');
+  await expect(chapter).toHaveAttribute('data-chapter', '10');
+  await expect(chapter).toHaveAccessibleName('RAG Engineering 10: Secure and Operate a RAG System');
+  await expect(nav.locator('.post-series-label').first()).toHaveText('RAG Engineering');
   await link.hover();
   await expect(card.locator('strong')).toHaveText(title);
   await expect(card.locator('time')).toHaveAttribute('datetime', '2026-03-07');
@@ -149,7 +158,11 @@ test('sidebar post previews reveal truncated titles on hover and keyboard focus'
   await page.reload();
   await expect(hydratedSidebar).toHaveCount(1);
   const search = page.getByRole('searchbox', { name: 'Find a post' });
+  await search.fill('rag engineering 10');
+  await expect(chapter).toBeVisible();
+  await expect(nav.locator('a:visible')).toHaveCount(1);
   await search.fill('From Prompt to Response');
+  await expect(nav.locator('.post-series')).toBeHidden();
   await search.press('Tab');
   await page.keyboard.press('Tab');
   await expect(link).toBeFocused();
@@ -262,6 +275,19 @@ test('article lightbox opens by keyboard and returns focus', async ({ page }) =>
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(image).toBeFocused();
+});
+
+test('previous and next cards mirror each other with arrows on the outer edges', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/posts/2026/11-05-hindsight-jev-memory-informed-decisions/');
+  const prev = page.locator('.post-nav__link--prev');
+  const next = page.locator('.post-nav__link--next');
+  const box = async (locator: ReturnType<typeof page.locator>) => (await locator.boundingBox())!;
+  expect((await box(prev.locator('.post-nav__icon'))).x).toBeLessThan((await box(prev.locator('.post-nav__title'))).x);
+  expect((await box(next.locator('.post-nav__icon'))).x).toBeGreaterThan((await box(next.locator('.post-nav__title'))).x);
+  await expect(next).toHaveCSS('text-align', 'right');
+  await expect(prev).toHaveAccessibleName(/^Previous/);
+  await expect(next).toHaveAccessibleName(/^Next/);
 });
 
 test('RAG article navigation follows the ten-part series', async ({ page }) => {

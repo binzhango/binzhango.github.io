@@ -3,6 +3,7 @@ import { SideNavCollapseButton } from '@astryxdesign/core/SideNav';
 import { Icon } from '@astryxdesign/core/Icon';
 import PostSideNav from './PostSideNav.jsx';
 import { getPostPath, getPostsByYear } from '../utils/post-utils';
+import { getDisplayTitle } from '../utils/presentation';
 
 const currentPath = Astro.url.pathname.replace(/\/?$/, '/');
 const postsByYear = await getPostsByYear();
@@ -21,7 +22,11 @@ const groups = years.map((year) => {
     const published = date && Number.isFinite(date.getTime())
       ? { label: dateFormat.format(date), iso: date.toISOString().slice(0, 10) }
       : undefined;
-    return { href, title: post.data.title, current: currentPath === href, published };
+    // "RAG Engineering / 10" becomes a group label and a chapter number, so the
+    // row can spend its width on the part of the title that differs.
+    const display = getDisplayTitle(post.data.title);
+    const [seriesName, chapter] = display.series?.split(' / ') ?? [];
+    return { href, title: post.data.title, label: display.title, seriesName, chapter, current: currentPath === href, published };
   });
   return { year, entries, open: year === openYear || entries.some(entry => entry.current) };
 });
@@ -92,7 +97,7 @@ const groups = years.map((year) => {
       group,
       count: group.querySelector('.post-year-count'),
       links: [...group.querySelectorAll('a')].map(link => ({
-        link, text: `${group.dataset.year} ${link.textContent}`.toLowerCase(),
+        link, text: `${group.dataset.year} ${link.getAttribute('aria-label') ?? link.textContent}`.toLowerCase(),
       })),
     }));
     let priorOpen;
@@ -224,20 +229,47 @@ const groups = years.map((year) => {
   }
   .blog-posts :global(a.astryx-side-nav-item) {
     height: auto;
-    padding: .375rem .5rem;
+    align-items: baseline;
+    gap: .5rem;
+    padding: .4rem .5rem;
     color: var(--muted);
-    line-height: 1.45;
+    font-size: .8125rem;
+    line-height: 1.4;
     text-decoration: none;
   }
   .blog-posts :global(a.astryx-side-nav-item:hover) {
     background: var(--color-overlay-hover);
     color: var(--ink);
   }
+  /* Titles wrap to at most three lines; the hover card still shows anything longer. */
   .blog-posts :global(a.astryx-side-nav-item > span) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
     min-width: 0;
     overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    white-space: normal;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+  /* A run of posts from one series shares a label and shows chapter numbers. */
+  .blog-posts :global(.post-series) { margin-block: .5rem; }
+  .blog-posts :global(.post-series:not(:has(a:not([hidden])))) { display: none; }
+  .blog-posts :global(.post-series-label) {
+    margin: 0;
+    padding: .35rem .5rem .2rem;
+    color: var(--muted);
+    font: 500 .625rem/1.4 var(--font-mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .blog-posts :global(a[data-chapter])::before {
+    content: attr(data-chapter);
+    flex: none;
+    color: var(--accent);
+    font: 500 .6875rem/1.4 var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
   .blog-posts :global(a[aria-current='page']) {
     background: var(--surface-muted);
