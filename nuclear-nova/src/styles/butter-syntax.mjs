@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
-const css = readFileSync(new URL(import.meta.resolve('@astryxdesign/theme-butter/theme.css')), 'utf8');
+// Syntax colors come from the site theme, so code blocks and prose share one palette.
+// Resolved from the project root: this module is also bundled into the prerender chunk,
+// where a path relative to import.meta.url no longer points at src/styles.
+const css = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
 const colors = new Map(
   Array.from(css.matchAll(/--(color-[\w-]+): light-dark\((#[\da-f]+), (#[\da-f]+)\);/gi),
     ([, name, light, dark]) => [name, [light, dark]])
@@ -22,34 +26,22 @@ const scopes = {
   punctuation: ['punctuation'],
 };
 
-// Separate adjacent token roles on the light and dark Butter code surfaces.
-const codeAccents = {
-  keyword: ['#7431a5', '#d8adff'],
-  string: ['#076a43', '#9bd49c'],
-  number: ['#9b470e', '#ffc186'],
-  function: ['#1458aa', '#90c1ff'],
-  type: ['#4e44a6', '#b7b0ff'],
-  variable: ['#795017', '#edd081'],
-  constant: ['#a02e56', '#ff9eb8'],
-  property: ['#165a9e', '#8ec5ff'],
-};
-
-/** Use Butter for the base colors with stronger differentiation between code tokens. */
+/** Build a Shiki theme for one mode from the site's syntax tokens. */
 function theme(mode, index) {
   const color = (name) => {
     const value = colors.get(name)?.[index];
-    if (!value) throw new Error(`Missing Butter color token: ${name}`);
+    if (!value) throw new Error(`Missing theme color token: ${name}`);
     return value;
   };
   const foreground = color('color-text-primary');
-  const background = color('color-syntax-background');
+  const background = color('color-background-surface');
   return {
     name: `butter-${mode}`,
     type: mode,
     colors: { 'editor.foreground': foreground, 'editor.background': background },
     tokenColors: Object.entries(scopes).map(([role, scope]) => ({
       scope,
-      settings: { foreground: codeAccents[role]?.[index] ?? color(`color-syntax-${role}`) },
+      settings: { foreground: color(`color-syntax-${role}`) },
     })),
   };
 }

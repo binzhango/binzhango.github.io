@@ -59,19 +59,32 @@ test('article contents group deep headings and navigate with the keyboard', asyn
   await expect(disclosure.getByRole('treeitem', { name: 'Whitening', exact: true })).toBeVisible();
 });
 
-test('left sidebar collapses and navigates posts by year', async ({ page }) => {
+// Articles use a reading layout without the posts sidebar; the listing pages keep it.
+test('article pages keep the reading column free of the posts sidebar', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/posts/2026/03-07-prompt-in-llm/');
+  await expect(page.locator('article.post')).toBeVisible();
+  await expect(page.locator('.blog-primary')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'On this page' })).toBeVisible();
+  const prose = page.locator('.post-content > p').first();
+  const { width } = (await prose.boundingBox())!;
+  const fontSize = await prose.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+  // Running text stays near a 70-80 character measure.
+  expect(width / fontSize).toBeLessThanOrEqual(42);
+});
+
+test('left sidebar collapses and navigates posts by year', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/posts/');
   const sidebar = page.locator('.blog-primary');
   const collapse = sidebar.getByRole('button', { name: 'Collapse posts sidebar' });
   const expand = sidebar.getByRole('button', { name: 'Expand posts sidebar' });
   const nav = sidebar.getByRole('navigation', { name: 'Posts by year' });
-  const article = page.locator('article.post');
+  const main = page.locator('.blog-main');
   await expect(nav).toBeVisible();
   const expanded = (await sidebar.boundingBox())!;
-  const articleStart = (await article.boundingBox())!.x;
-  expect(expanded.x).toBeLessThan(articleStart);
-  await expect(nav.locator('[aria-current="page"]')).toHaveAttribute('href', '/posts/2026/03-07-prompt-in-llm/');
+  const mainStart = (await main.boundingBox())!.x;
+  expect(expanded.x).toBeLessThan(mainStart);
 
   await expect(collapse).toHaveAttribute('aria-expanded', 'true');
   await collapse.press('Enter');
@@ -85,7 +98,7 @@ test('left sidebar collapses and navigates posts by year', async ({ page }) => {
   }).toEqual([84, 40]);
   const collapsed = (await sidebar.boundingBox())!;
   expect(collapsed.x).toBe(expanded.x);
-  expect((await article.boundingBox())!.x).toBeLessThan(articleStart);
+  expect((await main.boundingBox())!.x).toBeLessThan(mainStart);
   await page.reload();
   await expect(nav).toBeHidden();
   await expand.press('Enter');
@@ -101,21 +114,22 @@ test('left sidebar collapses and navigates posts by year', async ({ page }) => {
   await expect(sidebar.locator('.blog-posts-search').getByRole('status')).toHaveText('No matching posts.');
   await search.clear();
   await expect(older).toHaveAttribute('open', '');
-  await older.locator('a[href="/posts/2025/09-29-langchain/"]').click();
-  await expect(page).toHaveURL(/\/posts\/2025\/09-29-langchain\/$/);
-  await expect(nav.locator('[aria-current="page"]')).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 900 });
   await expect(nav).toBeHidden();
   await expect(collapse).toBeHidden();
   await sidebar.locator('.blog-posts > summary').press('Enter');
-  await expect(nav.locator('[aria-current="page"]')).toBeVisible();
+  await expect(nav).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await older.locator('a[href="/posts/2025/09-29-langchain/"]').click();
+  await expect(page).toHaveURL(/\/posts\/2025\/09-29-langchain\/$/);
 });
 
 test('sidebar post previews reveal truncated titles on hover and keyboard focus', async ({ page }) => {
-  await page.goto('/posts/2026/03-07-prompt-in-llm/');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/posts/');
   const nav = page.getByRole('navigation', { name: 'Posts by year' });
-  const link = nav.locator('[aria-current="page"]');
+  const link = nav.locator('a[href="/posts/2026/03-07-prompt-in-llm/"]');
   const title = (await link.textContent())!.trim();
   const card = page.locator('.sidebar-post-preview');
   const hydratedSidebar = page.locator('astro-island:not([ssr]):has(#blog-posts-nav)');
@@ -142,7 +156,7 @@ test('sidebar post previews reveal truncated titles on hover and keyboard focus'
   await expect(card).toBeVisible();
 });
 
-test('code tokens have distinct syntax colors in both Butter themes', async ({ page }) => {
+test('code tokens have distinct syntax colors in both themes', async ({ page }) => {
   await page.goto('/posts/2026/08-27-rag-engineering-01-inspectable-rag-baseline/');
   const json = page.locator('pre[data-language="json"]').first();
   const key = json.locator('code span[style*="--shiki-light:"]').filter({ hasText: /chunk_id/ }).first();
@@ -150,68 +164,81 @@ test('code tokens have distinct syntax colors in both Butter themes', async ({ p
   const python = page.locator('pre[data-language="python"]').first();
   const keyword = python.locator('code span[style*="--shiki-light:"]').filter({ hasText: /^assert$/ }).first();
 
-  await expect(key).toHaveCSS('color', 'rgb(22, 90, 158)');
-  await expect(value).toHaveCSS('color', 'rgb(7, 106, 67)');
-  await expect(keyword).toHaveCSS('color', 'rgb(116, 49, 165)');
+  await expect(key).toHaveCSS('color', 'rgb(15, 106, 143)');
+  await expect(value).toHaveCSS('color', 'rgb(26, 122, 74)');
+  await expect(keyword).toHaveCSS('color', 'rgb(180, 56, 11)');
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
-  await expect(key).toHaveCSS('color', 'rgb(142, 197, 255)');
-  await expect(value).toHaveCSS('color', 'rgb(155, 212, 156)');
-  await expect(keyword).toHaveCSS('color', 'rgb(216, 173, 255)');
+  await expect(key).toHaveCSS('color', 'rgb(108, 199, 230)');
+  await expect(value).toHaveCSS('color', 'rgb(127, 214, 164)');
+  await expect(keyword).toHaveCSS('color', 'rgb(255, 139, 94)');
 });
 
-test('inline code stands out in both Butter themes', async ({ page }) => {
+test('inline code is a neutral chip in both themes', async ({ page }) => {
   await page.goto('/posts/2024/how-to-execute-python-module/');
   const inlineCode = page.locator('.post-content p > code').filter({ hasText: /^runpy$/ });
-  await expect(inlineCode).toHaveCSS('color', 'rgb(68, 60, 0)');
+  await expect(inlineCode).toHaveCSS('color', 'rgb(23, 24, 26)');
   await expect(inlineCode).toHaveCSS('box-shadow', /inset/);
+  await expect(inlineCode).toHaveCSS('font-family', /^"Geist Mono"/);
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
-  await expect(inlineCode).toHaveCSS('color', 'rgb(253, 238, 140)');
+  await expect(inlineCode).toHaveCSS('color', 'rgb(237, 237, 238)');
   await expect(inlineCode).toHaveCSS('box-shadow', /inset/);
 });
 
-test('paragraph emphasis uses distinct Butter accents in each theme', async ({ page }) => {
+test('paragraph emphasis stays in ink; only caution takes a hue', async ({ page }) => {
   await page.goto('/posts/2026/09-14-rag-engineering-07-query-planning-safe-structured-retrieval/');
   const prose = page.locator('.post-content');
   const defaultBold = prose.locator('p strong').filter({ hasText: /^illustrative plan$/ });
   const process = prose.locator('p strong').filter({ hasText: /^illustrative intermediate representation$/ });
-  const data = prose.locator('p strong').filter({ hasText: /^SQL example$/ });
+  const caution = prose.locator('p strong').filter({ hasText: /^SQL example$/ });
   await process.evaluate((term) => term.setAttribute('data-emphasis', 'process'));
-  await data.evaluate((term) => term.setAttribute('data-emphasis', 'data'));
+  await caution.evaluate((term) => term.setAttribute('data-emphasis', 'caution'));
 
-  await expect(defaultBold).toHaveCSS('color', 'rgb(82, 35, 123)');
-  await expect(process).toHaveCSS('color', 'rgb(0, 72, 45)');
-  await expect(data).toHaveCSS('color', 'rgb(32, 58, 108)');
+  await expect(defaultBold).toHaveCSS('color', 'rgb(23, 24, 26)');
+  await expect(defaultBold).toHaveCSS('font-weight', '600');
+  await expect(process).toHaveCSS('color', 'rgb(23, 24, 26)');
+  await expect(caution).toHaveCSS('color', 'rgb(154, 87, 0)');
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
-  await expect(defaultBold).toHaveCSS('color', 'rgb(221, 185, 246)');
-  await expect(process).toHaveCSS('color', 'rgb(148, 211, 187)');
-  await expect(data).toHaveCSS('color', 'rgb(189, 197, 235)');
+  await expect(defaultBold).toHaveCSS('color', 'rgb(237, 237, 238)');
+  await expect(process).toHaveCSS('color', 'rgb(237, 237, 238)');
+  await expect(caution).toHaveCSS('color', 'rgb(242, 184, 102)');
 });
 
-test('Butter theme follows the homepage toggle and persists across navigation', async ({ page }) => {
+test('site theme follows the homepage toggle and persists across navigation', async ({ page }) => {
   await page.goto('/');
   const primary = page.getByRole('link', { name: 'Browse articles' });
   const secondary = page.getByRole('link', { name: 'Reading collections' });
   const title = page.getByRole('heading', { level: 1 });
-  const header = page.getByRole('banner');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(253, 251, 228)');
-  await expect(header).toHaveCSS('background-color', 'rgb(253, 251, 228)');
-  await expect(title).toHaveCSS('color', 'rgb(34, 91, 255)');
-  await expect(title).toHaveCSS('font-family', /^Outfit,/);
-  await expect.poll(() => page.evaluate(() => [...document.fonts].some(font => font.family === 'Outfit' && font.status === 'loaded'))).toBe(true);
-  await expect(primary).toHaveCSS('background-color', 'rgb(34, 91, 255)');
-  await expect(primary).toHaveCSS('color', 'rgb(255, 255, 255)');
-  await expect(primary).toHaveCSS('border-radius', '8px');
-  await expect(primary).toHaveCSS('height', '40px');
-  await expect(secondary).toHaveCSS('border-top-color', 'rgb(34, 91, 255)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(251, 250, 248)');
+  await expect(title).toHaveCSS('color', 'rgb(23, 24, 26)');
+  await expect(title).toHaveCSS('font-family', /^Geist,/);
+  await expect.poll(() => page.evaluate(() => [...document.fonts].some(font => font.family === 'Geist' && font.status === 'loaded'))).toBe(true);
+  await expect(primary).toHaveCSS('background-color', 'rgb(23, 24, 26)');
+  await expect(primary).toHaveCSS('color', 'rgb(251, 250, 248)');
+  await expect(primary).toHaveCSS('border-radius', '6px');
+  await expect(primary).toHaveCSS('height', '44px');
+  await expect(secondary).toHaveCSS('border-top-color', 'rgb(207, 204, 197)');
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(38, 26, 19)');
-  await expect(header).toHaveCSS('background-color', 'rgb(38, 26, 19)');
-  await expect(title).toHaveCSS('color', 'rgb(253, 238, 140)');
-  await expect(primary).toHaveCSS('background-color', 'rgb(253, 238, 140)');
-  await expect(primary).toHaveCSS('color', 'rgb(29, 28, 17)');
-  await expect(secondary).toHaveCSS('border-top-color', 'rgb(253, 238, 140)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 16, 18)');
+  await expect(title).toHaveCSS('color', 'rgb(237, 237, 238)');
+  await expect(primary).toHaveCSS('background-color', 'rgb(237, 237, 238)');
+  await expect(primary).toHaveCSS('color', 'rgb(15, 16, 18)');
+  await expect(secondary).toHaveCSS('border-top-color', 'rgb(61, 64, 71)');
   await primary.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('every page ships social metadata, a feed link, and a designed 404', async ({ page, request }) => {
+  await page.goto('/posts/2026/11-17-understanding-model-apis/');
+  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/og\/2026\/11-17-understanding-model-apis\.png$/);
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+  await expect(page.locator('link[rel="alternate"][type="application/rss+xml"]')).toHaveAttribute('href', '/rss.xml');
+  const feed = await request.get('/rss.xml');
+  expect(feed.ok()).toBe(true);
+  expect(await feed.text()).toContain('<title>Choosing a model API</title>');
+  await page.goto('/404.html');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('not in the index');
+  await expect(page.getByRole('link', { name: 'Browse articles' })).toBeVisible();
 });
 
 test('representative blog figures load and stay readable', async ({ page }) => {

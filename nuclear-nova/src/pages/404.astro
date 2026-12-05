@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostPreview from '../components/PostPreview.astro';
+import { getAllPosts } from '../utils/post-utils';
+const recent = (await getAllPosts()).filter((post) => !post.data.pin).slice(0, 3);
+---
+<BaseLayout title="Page not found" description="This page does not exist. Browse the latest posts instead.">
+  <section class="not-found" aria-labelledby="not-found-title">
+    <p class="eyebrow">HTTP 404</p>
+    <h1 id="not-found-title">This page is not in the index<span aria-hidden="true">.</span></h1>
+    <p class="not-found__lede">The link may be old, or the post may have moved. The archive lists everything that is published.</p>
+    <nav class="not-found__actions" aria-label="Where to go next">
+      <a class="btn btn--primary" href="/posts/">Browse articles</a>
+      <a class="btn btn--ghost" href="/archive/">Open the archive</a>
+    </nav>
+  </section>
+  <section class="not-found__recent" aria-labelledby="not-found-recent">
+    <div class="section-heading"><div><p class="eyebrow">Or start with</p><h2 id="not-found-recent">Recent posts</h2></div></div>
+    <ul class="post-list" role="list">{recent.map((post) => <li><PostPreview post={post} headingLevel={3} /></li>)}</ul>
+  </section>
+</BaseLayout>
+<style>
+  .not-found { padding-block: clamp(2rem, 8vw, 6rem) clamp(3rem, 6vw, 5rem); }
+  .not-found h1 { max-width: 16ch; margin-block: 1.25rem; font-size: clamp(2.4rem, 6vw, 4.25rem); letter-spacing: -.05em; line-height: 1; }
+  .not-found h1 span { color: var(--accent-fill); }
+  .not-found__lede { max-width: 52ch; margin: 0; font-size: 1.125rem; line-height: 1.6; color: var(--muted); }
+  .not-found__actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+  .section-heading h2 { font-size: 1.5rem; letter-spacing: -.03em; }
+</style>

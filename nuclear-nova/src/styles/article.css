@@ -51,17 +51,18 @@ pre[data-language]:not(.astryx-code-block) code,
     color: var(--shiki-dark) !important;
 }
 
-/* Affect UI's tray and inset code pane, using the Butter palette. */
+/* One bordered pane: a quiet toolbar over the code, split by a hairline. */
 .code-block-wrapper {
     --code-gutter: 3rem;
-    --code-inset: .25rem;
     position: relative;
-    margin: 1.25rem 0;
-    padding: var(--code-inset);
+    margin: 1.5rem 0;
+    padding: 0;
     min-width: 0;
+    border: 1px solid var(--line);
     border-radius: var(--radius-container);
-    background: var(--surface-muted);
+    background: var(--surface);
     letter-spacing: normal;
+    overflow: hidden;
 }
 
 .code-block-wrapper > .code-toolbar {
@@ -69,10 +70,14 @@ pre[data-language]:not(.astryx-code-block) code,
     align-items: center;
     justify-content: space-between;
     gap: .375rem;
-    min-height: 2rem;
+    min-height: 2.25rem;
     margin: 0;
-    padding-inline: .75rem .125rem;
-    font: 500 .8125rem/1.25 var(--font-sans);
+    padding-inline: .9rem .25rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-muted);
+    font: 500 .6875rem/1.25 var(--font-mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
     color: var(--muted);
     text-align: start;
 }
@@ -87,8 +92,10 @@ pre[data-language]:not(.astryx-code-block) code,
 .code-controls { display: flex; flex: none; align-items: center; gap: .125rem; }
 .code-controls button:where([data-butter-button]) {
     min-height: 1.75rem;
-    padding-inline: .375rem;
-    font: inherit;
+    padding-inline: .5rem;
+    font: 500 .6875rem/1.25 var(--font-mono);
+    letter-spacing: .03em;
+    text-transform: none;
     color: var(--muted);
 }
 .code-controls button:where([data-butter-button]):hover { color: var(--ink); }
@@ -116,11 +123,11 @@ pre[data-language]:not(.astryx-code-block) code,
 
 .code-block-wrapper > :is(pre.astro-code, pre[data-language]) {
     margin: 0;
-    padding: .65rem 0;
-    border-radius: calc(var(--radius-container) - var(--code-inset));
+    padding: .8rem 0;
+    border-radius: 0;
     background: var(--surface) !important;
     color: var(--ink);
-    box-shadow: 0 0 0 1px var(--line);
+    box-shadow: none;
     scrollbar-width: thin;
     scrollbar-color: var(--muted) transparent;
     overscroll-behavior-inline: contain;
@@ -199,10 +206,10 @@ pre[data-language]:not(.astryx-code-block) code,
     --callout-bg: var(--accent-soft);
     --callout-line: var(--accent-line);
     margin: 1.8rem 0;
-    padding: 1.25rem 1.4rem;
+    padding: 1.1rem 1.25rem;
     border: 1px solid var(--callout-line);
-    border-inline-start: 4px solid var(--callout-color);
-    border-radius: 0.85rem;
+    border-inline-start: 2px solid var(--callout-color);
+    border-radius: var(--radius-element);
     background: var(--callout-bg);
 }
 .starlight-aside--tip, .starlight-aside.tip {
@@ -219,8 +226,9 @@ pre[data-language]:not(.astryx-code-block) code,
 }
 .post-content .starlight-aside__title {
     display: flex; align-items: center; gap: 0.6rem;
-    margin: 0 0 0.7rem; color: var(--callout-color);
-    font-size: 0.95rem; font-weight: 700; line-height: 1.4;
+    margin: 0 0 0.6rem; color: var(--callout-color);
+    font-family: var(--font-mono);
+    font-size: 0.75rem; font-weight: 500; line-height: 1.4; letter-spacing: 0.05em; text-transform: uppercase;
 }
 .post-content .starlight-aside__content { font-size: inherit; }
 .post-content .question-note > .starlight-aside__title { font-size: 1em; line-height: 1.6; font-weight: 600; }
@@ -1411,14 +1419,19 @@ pre[data-language]:not(.astryx-code-block) code,
     --post-muted: var(--muted);
     --post-surface: var(--surface);
     /* One containing column aligns every content type, including custom figures. */
-    width: min(100%, var(--reading-width));
-    margin-inline: auto;
+    width: 100%;
     font-family: var(--font-sans);
-    font-size: 18px;
-    line-height: 1.7;
-    letter-spacing: -0.008em;
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    letter-spacing: 0;
     min-width: 0;
     overflow-wrap: break-word;
+}
+/* Running text keeps a 70-80 character measure; code, tables, figures and
+   authored components may use the full article column. */
+.post-content > :is(p, ul, ol, blockquote, dl, h1, h2, h3, h4, h5):not([class]),
+.post-content > :is(.starlight-aside, details:not([class]), .contains-task-list) {
+    max-width: var(--prose-width, 100%);
 }
 /* Wide contents scroll inside the reading column instead of widening the page. */
 .post-content :is(pre, .code-block-wrapper, figure, table) { max-width: 100%; }
@@ -1435,7 +1448,7 @@ pre[data-language]:not(.astryx-code-block) code,
 }
 .post-content :is(h2, h3, h4) + p { margin-top: 0.8rem; }
 @media (max-width: 640px) {
-    .post-content { font-size: 17px; line-height: 1.75; }
+    .post-content { font-size: 1rem; line-height: 1.7; }
 }
 
 .post-content > :first-child {
@@ -1443,8 +1456,8 @@ pre[data-language]:not(.astryx-code-block) code,
 }
 
 .post-content > p:first-child {
-    font-size: clamp(1.04rem, 1.2vw, 1.16rem);
-    line-height: 1.75;
+    font-size: 1.0625em;
+    line-height: 1.7;
     color: var(--post-heading) !important;
     text-wrap: pretty;
 }
@@ -1458,9 +1471,9 @@ pre[data-language]:not(.astryx-code-block) code,
 }
 
 .post-content p {
-    margin: 1.15em 0;
+    margin: 1.25em 0;
     font-size: 1em;
-    line-height: 1.7;
+    line-height: inherit;
     text-wrap: pretty;
 }
 
@@ -1470,28 +1483,22 @@ pre[data-language]:not(.astryx-code-block) code,
 .post-content h4 {
     font-family: var(--font-sans);
     color: var(--post-heading) !important;
-    letter-spacing: -0.025em;
-    scroll-margin-top: 5.75rem;
+    letter-spacing: -0.022em;
+    scroll-margin-top: 5.5rem;
 }
 
 .post-content h1,
 .post-content h2 {
     position: relative;
-    margin-top: 3.75rem;
-    margin-bottom: 1.25rem;
-    padding-top: 1.15rem;
+    margin-top: 3.5rem;
+    margin-bottom: 1rem;
+    padding-top: 0;
     border: 0;
-    font-size: clamp(1.6rem, 2.2vw, 2rem);
-    font-weight: 700;
-    line-height: 1.3;
+    font-size: clamp(1.5rem, 2.2vw, 1.75rem);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
     text-wrap: balance;
-}
-.post-content > h1::before,
-.post-content > h2::before {
-    content: '';
-    position: absolute; top: 0; left: 0;
-    width: 2.5rem; height: 4px; border-radius: 3px;
-    background: var(--accent);
 }
 .post-content h2.chapter-heading {
     padding-top: 0; margin-top: 4.5rem;
@@ -1501,25 +1508,27 @@ pre[data-language]:not(.astryx-code-block) code,
 .post-content > h2.chapter-heading::before { display: none; }
 .post-content .chapter-heading__label {
     display: block; margin-bottom: 0.7rem;
-    font-size: 0.8rem; font-weight: 700; line-height: 1.4;
-    letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.75rem; font-weight: 500; line-height: 1.4;
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent);
 }
 
 .post-content h3 {
-    margin-top: 2.25rem; margin-bottom: 0.8rem;
-    font-size: clamp(1.2rem, 1.55vw, 1.45rem);
-    font-weight: 600; line-height: 1.4;
+    margin-top: 2.25rem; margin-bottom: 0.6rem;
+    font-size: 1.25rem;
+    font-weight: 600; line-height: 1.3;
 }
 .post-content h4 {
-    margin-top: 1.75rem; margin-bottom: 0.65rem;
-    font-size: 1.1rem; font-weight: 600; line-height: 1.4;
+    margin-top: 1.75rem; margin-bottom: 0.5rem;
+    font-size: 1.0625rem; font-weight: 600; line-height: 1.4;
 }
 
 .post-content a {
-    color: var(--post-link) !important;
-    text-decoration-thickness: 0.11em;
-    text-decoration-color: color-mix(in srgb, var(--post-link) 38%, transparent);
-    text-underline-offset: 0.18em;
+    color: var(--post-heading) !important;
+    text-decoration-line: underline;
+    text-decoration-thickness: 1.5px;
+    text-decoration-color: var(--accent-fill);
+    text-underline-offset: 0.2em;
     transition:
         color 0.18s ease,
         text-decoration-color 0.18s ease,
@@ -1527,7 +1536,7 @@ pre[data-language]:not(.astryx-code-block) code,
 }
 
 .post-content a:hover {
-    color: color-mix(in srgb, var(--post-link) 78%, var(--post-accent)) !important;
+    color: var(--accent) !important;
     text-decoration-color: currentColor;
 }
 
@@ -1539,7 +1548,7 @@ pre[data-language]:not(.astryx-code-block) code,
 .post-content strong,
 .post-content b {
     color: var(--post-heading) !important;
-    font-weight: 700;
+    font-weight: 600;
     text-decoration: none;
 }
 
@@ -1567,14 +1576,14 @@ pre[data-language]:not(.astryx-code-block) code,
 }
 
 .post-content em {
-    color: color-mix(in srgb, var(--post-heading) 88%, var(--post-accent));
+    color: inherit;
     font-style: italic;
 }
 /* Teal editorial emphasis is distinct from blue, interactive link underlines. */
 .post-content :is(u, .text-underline) {
     text-decoration-line: underline;
-    text-decoration-color: var(--teal-line);
-    text-decoration-thickness: 0.14em;
+    text-decoration-color: var(--color-border-emphasized);
+    text-decoration-thickness: 0.1em;
     text-underline-offset: 0.2em;
     text-decoration-skip-ink: auto;
 }
@@ -1582,13 +1591,14 @@ pre[data-language]:not(.astryx-code-block) code,
 .post-content :not(pre) > code {
     display: inline;
     margin: 0;
-    padding: 0.08em 0.25em;
+    padding: 0.1em 0.32em;
     border: 0;
-    border-radius: 0.25rem;
-    background: var(--accent-soft);
+    border-radius: var(--radius-inner);
+    background: var(--surface-muted);
+    box-shadow: inset 0 0 0 1px var(--line);
     color: var(--post-heading) !important;
-    font-size: 0.9em;
-    font-weight: 400;
+    font-size: 0.86em;
+    font-weight: 450;
     white-space: normal;
     overflow-wrap: anywhere;
     -webkit-box-decoration-break: clone;
@@ -1601,23 +1611,23 @@ pre[data-language]:not(.astryx-code-block) code,
 }
 .post-content :where(ul, ol) > li {
     padding-inline-start: 0.4rem;
-    margin-block: 0.7rem;
-    line-height: 1.75;
+    margin-block: 0.55rem;
+    line-height: inherit;
 }
 .post-content :where(ul, ol) :where(ul, ol) {
     margin-block: 0.6rem;
     padding-inline-start: 1.35rem;
 }
 .post-content ul:not(.contains-task-list) > li::marker {
-    color: var(--accent); font-size: 1em;
+    color: var(--color-border-emphasized); font-size: 1em;
 }
 .post-content ol > li::marker {
-    color: var(--accent); font-weight: 700;
+    color: var(--muted); font-family: var(--font-mono); font-size: 0.85em; font-weight: 500;
 }
 .post-content li > p { margin-block: 0.6em; }
 /* Leading terms form a readable scan line without turning whole bullets into cards. */
 .post-content :is(ul, ol):not([class]) > li > strong:first-child {
-    color: var(--accent) !important;
+    color: var(--post-heading) !important;
 }
 
 .post-content .drawio-flow-frame {
@@ -2259,7 +2269,7 @@ pre[data-language]:not(.astryx-code-block) code,
     margin: 2.2rem 0;
     border: 0;
     height: 1px;
-    background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--post-accent) 40%, var(--sl-color-hairline)) 22%, color-mix(in srgb, var(--post-warm) 48%, var(--sl-color-hairline)) 78%, transparent 100%);
+    background: var(--line);
 }
 
 .post-content :where(img, picture > img) {
@@ -2268,10 +2278,10 @@ pre[data-language]:not(.astryx-code-block) code,
     max-width: 100%;
     height: auto;
     box-sizing: border-box;
-    margin: 1.5rem auto;
-    border-radius: 1rem;
-    border: 1px solid color-mix(in srgb, var(--sl-color-hairline) 85%, transparent);
-    box-shadow: 0 1rem 2.2rem color-mix(in srgb, var(--sl-color-black) 8%, transparent);
+    margin: 1.75rem auto;
+    border-radius: var(--radius-container);
+    border: 1px solid var(--line);
+    box-shadow: none;
 }
 
 .post-content figure:not(.code-block-wrapper) {
@@ -2279,9 +2289,10 @@ pre[data-language]:not(.astryx-code-block) code,
 }
 
 .post-content figcaption:not(.code-toolbar) {
-    margin-top: 0.7rem;
+    margin-top: 0.75rem;
     text-align: center;
-    font-size: 0.9rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
     color: var(--post-muted);
 }
 
@@ -2372,7 +2383,7 @@ pre[data-language]:not(.astryx-code-block) code,
 }
 
 .post-content summary {
-    cursor: var(--cursor-link, pointer);
+    cursor: pointer;
     padding: 0.9rem 0 0.4rem;
     color: var(--post-heading);
     font-weight: 600;
@@ -2537,20 +2548,19 @@ pre[data-language]:not(.astryx-code-block) code,
     margin: 1.75rem 0;
     border-collapse: separate;
     border-spacing: 0;
-    border: 1px solid color-mix(in srgb, var(--sl-color-hairline) 82%, transparent);
-    border-radius: 1rem;
-    background: color-mix(in srgb, var(--sl-color-bg) 92%, transparent);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-container);
+    background: var(--surface);
     box-shadow: none;
 }
 
 .post-content .table-scroll {
-    width: min(100%, var(--reading-width));
+    width: 100%;
     max-width: 100%;
-    margin-inline: auto;
     overflow-x: auto;
     margin-block: 1.75rem;
     border: 1px solid var(--line);
-    border-radius: 0.85rem;
+    border-radius: var(--radius-container);
     background: var(--surface);
     scrollbar-width: thin;
     scrollbar-color: var(--accent-line) transparent;
@@ -2583,8 +2593,8 @@ pre[data-language]:not(.astryx-code-block) code,
     border: 0;
     border-radius: 0;
     table-layout: auto;
-    font-size: 1rem;
-    line-height: 1.65;
+    font-size: 0.9375rem;
+    line-height: 1.55;
     overflow-wrap: normal;
 }
 .post-content .table-scroll :is(th, td) {
@@ -2607,27 +2617,28 @@ pre[data-language]:not(.astryx-code-block) code,
 .post-content .table-scroll td li { padding-left: 0.2rem; margin-block: 0.4rem; }
 
 .post-content thead th {
-    padding: 0.75rem 0.85rem;
+    padding: 0.7rem 0.9rem;
     border-bottom: 0;
-    color: var(--ink) !important;
-    font-size: 0.95rem;
-    font-weight: 600;
-    letter-spacing: 0;
-    text-transform: none;
+    color: var(--muted) !important;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
     white-space: normal;
     text-align: left;
 }
 
 .post-content tbody th {
-    padding: .8rem .85rem; border-top: 1px solid var(--line);
-    color: var(--post-heading); background: var(--accent-soft);
-    font-size: 1rem; font-weight: 600; text-align: left; vertical-align: top;
+    padding: .75rem .9rem; border-top: 1px solid var(--line);
+    color: var(--post-heading); background: var(--surface-muted);
+    font-size: inherit; font-weight: 600; text-align: left; vertical-align: top;
     white-space: normal; letter-spacing: 0; text-transform: none;
 }
 .post-content td {
-    padding: .75rem .85rem;
+    padding: .75rem .9rem;
     border-right: 0;
-    border-top: 1px solid color-mix(in srgb, var(--sl-color-hairline) 72%, transparent);
+    border-top: 1px solid var(--line);
     color: var(--post-body);
     vertical-align: top;
     word-break: normal;
@@ -2654,11 +2665,11 @@ pre[data-language]:not(.astryx-code-block) code,
 }
 
 .post-content tbody tr:nth-child(even) {
-    background: color-mix(in srgb, var(--surface-muted) 55%, var(--surface));
+    background: transparent;
 }
 
 .post-content tbody tr:hover {
-    background: color-mix(in srgb, var(--post-link) 8%, transparent);
+    background: color-mix(in srgb, var(--surface-muted) 60%, transparent);
 }
 
 :root[data-theme='dark'] .post-content table {

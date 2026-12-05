@@ -11,7 +11,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import BlogShell from '../../components/BlogShell.astro';
 import TableOfContents from '../../components/TableOfContents.astro';
 import CategoryBadge from '../../components/CategoryBadge.astro';
-import { getTopicTone } from '../../utils/presentation';
 import TagBadge from '../../components/TagBadge.astro';
 import '../../styles/rag-series.css';
 import '../../styles/jev-article.css';
@@ -108,13 +107,18 @@ const sectionHeadings = headings.filter((heading) => heading.depth >= 2);
 const tocHeadings = sectionHeadings.length > 0 ? sectionHeadings : headings.filter((heading) => heading.depth === 1);
 ---
 
-<BaseLayout title={pageTitle} description={pageDescription}>
+<BaseLayout title={pageTitle} description={pageDescription || undefined} image={`/og/${slugifyId(post.id)}.png`} type="article" publishedTime={post.data.date ? formatDateTime(post.data.date) : undefined}>
+  <div class="reading-progress" aria-hidden="true"></div>
   <BlogShell article>
     {isInterview && <InterviewTopics slot="secondary" topics={topicLinks} total={interviewQuestions.length} />}
     {!isInterview && tocHeadings.length > 0 && <TableOfContents slot="secondary" headings={tocHeadings} />}
 
-    <article data-topic-tone={getTopicTone(post.data.categories?.[0])} class:list={['post', { 'post--api': isModelApiGuide, 'post--walkthrough': isInferenceWalkthrough, 'post--interview': isInterview, 'post--jev': isJevArticle }]}>
+    <article class:list={['post', { 'post--api': isModelApiGuide, 'post--walkthrough': isInferenceWalkthrough, 'post--interview': isInterview, 'post--jev': isJevArticle }]}>
       <header class="post-header">
+        <div class="post-kicker">
+          <a class="post-back" href="/posts/"><span aria-hidden="true">←</span> All posts</a>
+          {post.data.categories?.map((category) => <CategoryBadge category={category} link={true} />)}
+        </div>
         <h1>{post.data.title}</h1>
         {pageDescription && <p class="post-header__summary">{pageDescription}</p>}
         <div class="post-meta">
@@ -130,28 +134,9 @@ const tocHeadings = sectionHeadings.length > 0 ? sectionHeadings : headings.filt
             <span class="post-meta__value">{readingTime}</span>
           </span>
         </div>
-        {((post.data.categories && post.data.categories.length > 0) || (post.data.tags && post.data.tags.length > 0)) && (
-          <div class="post-taxonomy">
-            {post.data.categories && post.data.categories.length > 0 && (
-              <div class="post-taxonomy__group">
-                <span class="post-taxonomy__label">Categories</span>
-                <div class="post-categories">
-                  {post.data.categories.map((category) => (
-                    <CategoryBadge category={category} link={true} />
-                  ))}
-                </div>
-              </div>
-            )}
-            {post.data.tags && post.data.tags.length > 0 && (
-              <div class="post-taxonomy__group">
-                <span class="post-taxonomy__label">Tags</span>
-                <div class="post-tags">
-                  {post.data.tags.map((tag) => (
-                    <TagBadge tag={tag} link={true} />
-                  ))}
-                </div>
-              </div>
-            )}
+        {post.data.tags && post.data.tags.length > 0 && (
+          <div class="post-tags" aria-label="Tags">
+            {post.data.tags.map((tag) => <TagBadge tag={tag} link={true} />)}
           </div>
         )}
       </header>
@@ -206,57 +191,53 @@ const tocHeadings = sectionHeadings.length > 0 ? sectionHeadings : headings.filt
 
 
 <style>
+  /* Reading progress: a hairline under the sticky header, driven by scroll with no script. */
+  .reading-progress { display: none; }
+  @supports (animation-timeline: scroll()) {
+    .reading-progress { display: block; position: fixed; z-index: 41; inset: calc(3.75rem - 1px) 0 auto 0; height: 2px; background: var(--accent-fill); transform-origin: 0 50%; transform: scaleX(0); animation: reading-progress linear both; animation-timeline: scroll(root block); }
+  }
+  @keyframes reading-progress { to { transform: scaleX(1); } }
 
-  .post--api .post-header { background: none; border: 0; padding: 0; margin-bottom: 1.5rem; }
-  .post--api .post-header h1 { margin: 0; font-size: clamp(2.1rem, 4.5vw, 3.65rem); line-height: 1.06; letter-spacing: -.055em; }
-  .post--api .post-header__summary { max-width: 68ch; margin-block: .65rem; line-height: 1.45; }
-  .post--api .post-taxonomy { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .8rem; margin-top: .65rem; padding: 0; border: 0; }
-  .post--api .post-taxonomy__group { display: flex; gap: .3rem; }
-  .post--api .post-taxonomy__label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .post { min-width: 0; width: 100%; max-width: var(--reading-width); }
+  .post-header { margin-bottom: 2.5rem; padding-bottom: 1.75rem; border-bottom: 1px solid var(--line); }
+  .post-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin-bottom: 1.75rem; }
+  .post-back { font-family: var(--font-mono); font-size: .75rem; color: var(--muted); text-decoration: none; transition: color 160ms ease; }
+  .post-back:hover { color: var(--accent); }
+  .post-kicker :global(.category-badge) { padding-left: 1.25rem; border-left: 1px solid var(--line); }
+  .post-header h1 { margin: 0; font-size: clamp(2rem, 4.6vw, 3.25rem); font-weight: 600; line-height: 1.06; letter-spacing: -.04em; text-wrap: balance; }
+  .post-header__summary { max-width: var(--prose-width); margin: 1.25rem 0 0; font-size: clamp(1.0625rem, 1.5vw, 1.25rem); line-height: 1.55; color: var(--muted); text-wrap: pretty; }
+  .post-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 0; margin-top: 1.75rem; color: var(--muted); font-family: var(--font-mono); font-size: .75rem; font-variant-numeric: tabular-nums; }
+  .post-meta__item + .post-meta__item::before { content: '/'; margin-inline: .85rem; color: var(--color-border-emphasized); }
+  .post-tags { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .9rem; min-width: 0; }
   .post--api .post-content :global(h2) { text-wrap: balance; }
   .post--api .post-content :global(.code-block-wrapper) { margin-top: .35rem; }
-  .post--api .post-content :global(.sample-label) { margin: 1.3rem 0 .3rem; color: var(--muted); font: 600 .8rem/1.45 var(--font-mono); }
-
-  .post { min-width: 0; width: 100%; max-width: var(--reading-width); margin-inline: auto; }
-  .post-header {
-    margin-bottom: 2rem; padding: clamp(1.25rem, 2.6vw, 2rem);
-    border: 1px solid var(--line); border-radius: var(--radius-container);
-    background: var(--color-background-card);
-  }
-  .post-header h1 { font-size: clamp(2rem, 3.5vw, 3.1rem); line-height: 1.18; letter-spacing: -.035em; max-width: 28ch; }
-  .post-header__summary { max-width: 60ch; font-size: 1.08rem; line-height: 1.7; }
-  .post-meta { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; color: var(--muted); font-size: .875rem; }
-  .post-taxonomy { display: grid; gap: .75rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
-  .post-taxonomy__group { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: start; gap: .75rem; }
-  .post-taxonomy__label { padding-top: .4rem; font-size: .8125rem; color: var(--muted); }
-  .post-categories, .post-tags { display: flex; flex-wrap: wrap; gap: .5rem; min-width: 0; }
-  .post-nav { width: min(100%, var(--reading-width)); margin: 3.5rem auto 0; border-top: 1px solid var(--line); padding-top: 1.5rem; }
+  .post--api .post-content :global(.sample-label) { margin: 1.3rem 0 .3rem; color: var(--muted); font: 500 .75rem/1.45 var(--font-mono); }
+  .post-nav { width: 100%; margin: 4.5rem 0 0; border-top: 1px solid var(--line); padding-top: 1.75rem; }
   .post-nav__heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
-  .post-nav__heading h2 { margin: 0; font-size: 1.15rem; font-weight: 600; letter-spacing: -.025em; color: var(--ink); }
-  .post-nav__browse { color: var(--accent); font-size: .82rem; font-weight: 600; text-decoration: none; }
+  .post-nav__heading h2 { margin: 0; font-family: var(--font-mono); font-size: .75rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .post-nav__browse { color: var(--ink); font-family: var(--font-mono); font-size: .75rem; font-weight: 500; text-decoration: none; }
   .post-nav__browse:hover { text-decoration: underline; text-underline-offset: .25em; }
   .post-nav__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
   .post-nav__cards--single { grid-template-columns: 1fr; }
   .post-nav__link {
     --nav-accent: var(--accent); --nav-tint: var(--accent-soft); --nav-line: var(--line);
     display: flex; flex-direction: column; gap: 1rem; min-width: 0; padding: 1.25rem;
-    border: 1px solid var(--nav-line); border-radius: .5rem;
+    border: 1px solid var(--nav-line); border-radius: var(--radius-container);
     background: var(--surface);
     color: var(--ink); text-decoration: none;
     transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
   }
-  .post-nav__link:hover { border-color: var(--nav-accent); transform: translateY(-3px); box-shadow: 0 8px 22px color-mix(in srgb, var(--nav-accent) 12%, transparent); }
+  .post-nav__link:hover { border-color: var(--color-border-emphasized); transform: translateY(-2px); box-shadow: var(--shadow-med); }
   .post-nav__link:focus-visible, .post-nav__browse:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-  .post-nav__kicker { display: flex; justify-content: space-between; align-items: center; gap: .75rem; color: var(--nav-accent); font-size: .875rem; font-weight: 600; }
+  .post-nav__kicker { display: flex; justify-content: space-between; align-items: center; gap: .75rem; color: var(--muted); font-family: var(--font-mono); font-size: .6875rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
   .post-nav__icon { display: grid; place-items: center; width: 2rem; height: 2rem; background: transparent; font-size: 1.1rem; transition: transform 180ms ease; }
   .post-nav__link:hover .post-nav__icon { transform: translateX(-3px); }
   .post-nav__link--next:hover .post-nav__icon { transform: translateX(3px); }
-  .post-nav__title { font-size: 1.02rem; font-weight: 600; line-height: 1.5; letter-spacing: -.015em; overflow-wrap: anywhere; }
-  .post-mobile-contents { display: none; width: min(100%, var(--reading-width)); margin: 0 auto 2rem; }
+  .post-nav__title { font-size: 1.0625rem; font-weight: 600; line-height: 1.35; letter-spacing: -.018em; overflow-wrap: anywhere; }
+  .post-nav__link:hover .post-nav__title { color: var(--accent); }
+  .post-mobile-contents { display: none; width: 100%; margin: 0 0 2rem; }
   @media (max-width: 1023px) { .post-mobile-contents { display: block; } }
   @media (max-width: 767px) {
-    .post-taxonomy__group { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
-    .post-taxonomy__label { padding-top: 0; }
     .post-nav__cards { grid-template-columns: 1fr; gap: .75rem; }
     .post-nav__link { gap: .65rem; padding: 1.1rem; }
   }

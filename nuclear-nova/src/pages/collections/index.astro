@@ -38,11 +38,12 @@ const totalNotes = collections.reduce((total, collection) => total + collection.
 
 
 <style>
-  .collections-hero { display: flex; justify-content: space-between; align-items: end; gap: 3rem; padding-block: 1rem 3rem; }
-  .collections-hero__copy { max-width: 720px; }
-  .collections-hero__copy > p:last-child { max-width: 58ch; }
-  .collections-hero__stats { display: flex; gap: 2rem; flex: none; }
-  .collections-hero__stats dt { font-size: .875rem; color: var(--muted); }
-  .collections-hero__stats dd { font-size: 2rem; margin: 0; }
+  .collections-hero { display: flex; justify-content: space-between; align-items: end; gap: 3rem; padding-block: 1rem 2.5rem; }
+  .collections-hero__copy { max-width: 46rem; }
+  .collections-hero__copy h1 { font-size: clamp(2rem, 3.6vw, 2.75rem); letter-spacing: -.035em; margin-block: .6rem .75rem; }
+  .collections-hero__copy > p:last-child { max-width: 58ch; margin: 0; font-size: 1.0625rem; line-height: 1.65; color: var(--muted); }
+  .collections-hero__stats { display: flex; gap: 2.5rem; flex: none; margin: 0; }
+  .collections-hero__stats dt { font-family: var(--font-mono); font-size: .6875rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .collections-hero__stats dd { margin: .35rem 0 0; font-family: var(--font-mono); font-size: 1.25rem; font-weight: 500; font-variant-numeric: tabular-nums; }
   @media (max-width: 767px) { .collections-hero { display: block; } .collections-hero__stats { margin-top: 1.5rem; } }
 </style>

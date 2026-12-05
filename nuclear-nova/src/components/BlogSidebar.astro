@@ -126,12 +126,11 @@ const groups = years.map((year) => {
 
 <style>
   .blog-posts-panel {
-    --post-nav-pad: .625rem;
+    --post-nav-pad: 0rem;
     min-width: 0;
-    padding: var(--post-nav-pad);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-container);
-    background: var(--surface-muted);
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: var(--ink);
   }
   .blog-posts-header { display: none; }
@@ -145,8 +144,8 @@ const groups = years.map((year) => {
     padding: .25rem .45rem;
     border-radius: var(--radius-element);
     list-style: none;
-    font-size: .9rem;
-    font-weight: 600;
+    font-size: .875rem;
+    font-weight: 500;
   }
   .blog-posts :global(summary) { cursor: pointer; }
   .blog-posts :global(summary::-webkit-details-marker) { display: none; }
@@ -241,9 +240,9 @@ const groups = years.map((year) => {
     text-overflow: ellipsis;
   }
   .blog-posts :global(a[aria-current='page']) {
-    background: var(--color-accent-muted);
-    color: var(--color-text-accent);
-    font-weight: 600;
+    background: var(--surface-muted);
+    color: var(--ink);
+    font-weight: 500;
   }
   :global(.sidebar-post-preview) {
     width: min(18rem, calc(100vw - 2rem));
@@ -300,7 +299,7 @@ const groups = years.map((year) => {
   }
   @media (min-width: 721px) and (prefers-reduced-motion: no-preference) {
     .blog-posts::details-content {
-      inline-size: calc(var(--posts-width-expanded) - 2 * var(--post-nav-pad) - 2px);
+      inline-size: var(--posts-width-expanded);
       clip-path: inset(0 100% 0 0);
       transition: clip-path 240ms ease, content-visibility 240ms allow-discrete;
     }

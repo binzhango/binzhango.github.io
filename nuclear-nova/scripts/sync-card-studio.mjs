@@ -30,6 +30,13 @@ await copyFile(path.join(root, 'tools/favicon-card/assets/favicon.png'), path.jo
 for (const file of ['style.css', 'app.bundle.js', 'home-card.bundle.js', 'card-config.json', 'assets/favicon.png', ...Object.values(config.assets)]) {
   await copyFile(path.join(source, file), path.join(destination, file));
 }
+// The homepage card loads WebP copies; the editor keeps the lossless PNG artwork.
+for (const [kind, asset] of Object.entries(config.assets)) {
+  if (kind === 'model' || !asset.endsWith('.png')) continue;
+  await sharp(path.join(destination, asset))
+    .webp({ quality: 86, alphaQuality: 92, effort: 5 })
+    .toFile(path.join(destination, asset.replace(/\.png$/, '.webp')));
+}
 await sharp(path.join(root, 'tools/favicon-card/renders/hero.png'))
   .resize(600).webp({ quality: 85 }).toFile(path.join(destination, 'assets/preview.webp'));
 await copyFile(path.join(destination, 'assets/preview.webp'), path.join(source, 'assets/preview.webp'));
