@@ -43,7 +43,7 @@ It does not run the browser tests: run them yourself after any layout or style c
 | Article prose, code, tables, callouts | `src/styles/article.css`, `src/styles/article-butter.css` |
 | Styles for one article or series | `rag-series.css`, `jev-article.css`, `memory-decisions-article.css`, `interview.css` in `src/styles/` |
 | Markdown pipeline | `astro.config.mjs`, `src/plugins/` |
-| Diagram sources and exports | `tools/archify/`, `tools/drawio/`; exports in `public/diagrams/<series>/` |
+| Diagrams | Inline SVG and exports in `public/diagrams/<series>/`; styles in `src/styles/diagram.css`; Archify and draw.io sources in `tools/` |
 | Browser tests | `tests/browser/*.e2e.ts` |
 
 ## Design system
@@ -109,11 +109,36 @@ tags:
 - Tables: write a plain Markdown table. The build wraps it in a scrollable region; do not add a
   wrapper yourself. The RAG series has its own table variants in `rag-series.css`; do not add more.
 - Math uses `$…$` and `$$…$$`. Mermaid fences are rendered to SVG at build time.
-- Images go in `public/assets/images/<year>/`. Diagrams ship as a light and a dark export.
-  The existing diagram exports predate this design and use their own palette; ask before restyling.
+- Images go in `public/assets/images/<year>/`. For diagrams, see Diagrams below.
 - For editorial style (paragraphs, emphasis, takeaways, diagrams), follow the skill at
   `../.codex/skills/blog-style-formatting/SKILL.md`. Where its general suggestions on accent
   colours or table variants differ from this guide, this guide wins.
+
+## Diagrams
+
+A diagram in an article is read at the column's width: 800 px on desktop, about 350 px on a phone.
+Draw it for that size.
+
+- **Inline figures are SVG files** in `public/diagrams/<series>/`, placed with
+  `<img data-inline-svg src="/diagrams/…svg" alt="…">` inside `<figure class="diagram">`. The build
+  inlines them (`src/plugins/rehype-inline-svg.mjs`), so they use the site's fonts and theme: one
+  file serves light and dark. `rag-evidence-path.svg` in RAG 01 is the reference; copy its markup.
+- **Use the `dg-` classes** from `src/styles/diagram.css` (`dg-node`, `dg-node--key`, `dg-title`,
+  `dg-sub`, `dg-edge`, `dg-edge--policy`, `dg-label`, `dg-track`). No colours, fonts or `<style>`
+  inside the file. Give each file its own marker id.
+- **Size.** Use a viewBox about 840 wide, so one unit is close to one pixel: titles 13, sub-labels
+  11, edge labels 10.5. Nothing may render below 9.5 px or scroll sideways. Add a stacked
+  `*.narrow.svg` (viewBox about 350 wide) for phones, with the same nodes and labels.
+- **Restraint.** Nodes are plain boxes; the accent (`dg-node--key`) marks the one element the figure
+  is about; dashed edges mean a check or policy, solid edges mean data. Keep node text to a title
+  and two short lines, and edge labels to one or two words. Pack the drawing: no empty lanes.
+- **Archify is for the linked interactive page, not the inline figure.** Its canvas is 1,080 units
+  wide with 7 to 10 unit text, which is unreadable in the column. Link to its HTML under the figure.
+- **draw.io exports are loaded as images**, so they cannot use the site font or theme and need a
+  light and a dark copy. The existing ones still use the old palette; prefer an inline SVG for new
+  figures.
+- **After editing an inlined SVG, re-save the post that uses it** (or run `npx astro dev --force`,
+  or `npx astro build --force`): the content cache tracks the post, not the SVG.
 
 ## Before you say it is done
 

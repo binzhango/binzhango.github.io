@@ -256,14 +256,64 @@ test('every page ships social metadata, a feed link, and a designed 404', async 
 
 test('representative blog figures load and stay readable', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto('/posts/2026/08-27-rag-engineering-01-inspectable-rag-baseline/');
+  await page.goto('/posts/2026/08-30-rag-engineering-02-chunking-is-a-retrieval-decision/');
   const diagram = page.locator('.rag-diagram').first();
   await diagram.scrollIntoViewIfNeeded();
   await expect(diagram.locator('.rag-figure-light')).toHaveJSProperty('complete', true);
   expect(await diagram.locator('.rag-figure-light').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await page.goto('/posts/2026/08-27-rag-engineering-01-inspectable-rag-baseline/');
   await expect(page.locator('.rag-table').first()).toBeVisible();
   await page.goto('/posts/2026/03-07-prompt-in-llm/');
   await expect(page.locator('.reading-map')).toBeVisible();
+});
+
+test('inline SVG diagrams fit the column, use the site font and theme, and swap layout on phones', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/posts/2026/08-27-rag-engineering-01-inspectable-rag-baseline/');
+  const figure = page.locator('figure.diagram').first();
+  const wide = figure.locator('svg.diagram__wide');
+  const narrow = figure.locator('svg.diagram__narrow');
+  await expect(wide).toBeVisible();
+  await expect(narrow).toBeHidden();
+  await expect(wide).toHaveAttribute('role', 'img');
+  await expect(wide).toHaveAccessibleName(/^Two tracks meet at the search index/);
+  // No sideways scrolling: the drawing is exactly as wide as its frame.
+  const fit = await figure.evaluate((element) => {
+    const svg = element.querySelector('svg.diagram__wide')!;
+    const body = element.querySelector('.diagram__body')!;
+    return { svg: svg.getBoundingClientRect().width, body: body.clientWidth, scrolls: body.scrollWidth > body.clientWidth };
+  });
+  expect(fit.scrolls).toBe(false);
+  expect(Math.abs(fit.svg - fit.body)).toBeLessThan(1);
+  // Text is real text in the site font, never smaller than 9.5px on screen, and stays inside its box.
+  const text = await wide.evaluate((svg: SVGSVGElement) => {
+    const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+    const sizes = Array.from(svg.querySelectorAll('text'), (node) => parseFloat(getComputedStyle(node).fontSize) * scale);
+    const overflowing = Array.from(svg.querySelectorAll('g')).flatMap((group) => {
+      const rect = group.querySelector<SVGRectElement>('rect.dg-node');
+      if (!rect || rect.width.baseVal.value < 40) return [];
+      const box = rect.getBBox();
+      return Array.from(group.querySelectorAll('text')).filter((node) => {
+        const bounds = node.getBBox();
+        return bounds.x + bounds.width > box.x + box.width - 4;
+      }).map((node) => node.textContent);
+    });
+    return { smallest: Math.min(...sizes), overflowing, font: getComputedStyle(svg.querySelector('.dg-title')!).fontFamily };
+  });
+  expect(text.smallest).toBeGreaterThanOrEqual(9.5);
+  expect(text.overflowing).toEqual([]);
+  expect(text.font).toMatch(/^Geist,/);
+  const key = wide.locator('.dg-node--key');
+  await expect(key).toHaveCount(2);
+  await expect(key.first()).toHaveCSS('stroke', 'rgb(208, 68, 10)');
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+  await expect(key.first()).toHaveCSS('stroke', 'rgb(255, 122, 69)');
+  await expect(wide.locator('.dg-title').first()).toHaveCSS('fill', 'rgb(237, 237, 238)');
+
+  await page.setViewportSize({ width: 390, height: 900 });
+  await expect(narrow).toBeVisible();
+  await expect(wide).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('article lightbox opens by keyboard and returns focus', async ({ page }) => {

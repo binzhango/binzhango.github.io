@@ -22,15 +22,14 @@ For an assistant that answers questions about internal APIs, product manuals, or
 
 <!-- more -->
 
-<figure class="rag-diagram rag-archify">
-<p class="rag-visual-title">RAG: from sources to cited answers</p>
-<p class="rag-diagram-hint">Scroll to follow the diagram, or open the interactive view →</p>
-<div class="rag-diagram-scroll" role="region" aria-label="RAG: from sources to cited answers; scroll horizontally" tabindex="0">
-<img class="rag-figure-light no-lightbox" src="/diagrams/rag-engineering/rag-evidence-path.light.png" alt="Conceptual system overview: preparation and request processing meet at the search index." loading="lazy" />
-<img class="rag-figure-dark no-lightbox" src="/diagrams/rag-engineering/rag-evidence-path.dark.png" alt="Conceptual system overview: preparation and request processing meet at the search index." loading="lazy" />
+<figure class="diagram">
+<p class="diagram__title">RAG: from sources to cited answers</p>
+<div class="diagram__body">
+<img class="diagram__wide" data-inline-svg src="/diagrams/rag-engineering/rag-evidence-path.svg" alt="Two tracks meet at the search index. Indexing, when sources change: sources are parsed and chunked, then embedded into the search index. Answering, on every question: the question and caller identity are authorized, candidates are retrieved from the index, context is assembled, and a validated answer with citations is generated." />
+<img class="diagram__narrow" data-inline-svg src="/diagrams/rag-engineering/rag-evidence-path.narrow.svg" alt="Two tracks meet at the search index. Indexing, when sources change: sources are parsed and chunked, then embedded into the search index. Answering, on every question: the question and caller identity are authorized, candidates are retrieved from the index, context is assembled, and a validated answer with citations is generated." />
 </div>
 <figcaption>Conceptual system overview: preparation and request processing meet at the search index.</figcaption>
-<div class="rag-figure-links"><a href="/tools/rag-evidence-path.html" target="_blank" rel="noopener">Explore interactive diagram · Archify</a><a href="/diagrams/rag-engineering/rag-evidence-path.dataflow.json" download>Editable Archify specification</a></div>
+<p class="diagram__links"><a href="/tools/rag-evidence-path.html" target="_blank" rel="noopener">Explore the interactive version →</a></p>
 </figure>
 
 ## What retrieval adds to a prompt

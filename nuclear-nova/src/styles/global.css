@@ -1,5 +1,6 @@
 @import './article.css';
 @import './article-butter.css';
+@import './diagram.css';
 :root {
   /* Compatibility tokens for authored MDX and technical components. */
   --font-roobert: var(--font-sans);

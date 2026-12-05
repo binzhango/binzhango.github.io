@@ -17,6 +17,7 @@ import rehypeReadableContent from './src/plugins/rehype-readable-content.mjs';
 import remarkLegacyEmoji from './src/plugins/remark-legacy-emoji.mjs';
 import remarkInterview from './src/plugins/remark-interview.mjs';
 import rehypeInterviewIds from './src/plugins/rehype-interview-ids.mjs';
+import rehypeInlineSvg from './src/plugins/rehype-inline-svg.mjs';
 import { butterSyntax } from './src/styles/butter-syntax.mjs';
 
 // https://astro.build/config
@@ -99,6 +100,7 @@ export default defineConfig({
                 [rehypeMermaid, { strategy: 'img-svg' }],
                 rehypeReadableContent,
                 rehypeInterviewIds,
+                rehypeInlineSvg,
             ],
         }),
         shikiConfig: {
