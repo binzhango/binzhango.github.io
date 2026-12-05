@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 524">
+  <!-- Phone layout of rag-evidence-path.svg: same nodes, edges and labels, stacked. -->
+  <defs>
+    <marker id="dg-evidence-head-n" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="dg-head" d="M0 .8 L7.2 4 L0 7.2 Z"/>
+    </marker>
+  </defs>
+  <text class="dg-track" x="10" y="16"><tspan class="dg-track-name">Indexing</tspan></text>
+  <text class="dg-label" x="10" y="31">when sources change</text>
+  <text class="dg-track" x="190" y="16"><tspan class="dg-track-name">Answering</tspan></text>
+  <text class="dg-label" x="190" y="31">on every question</text>
+  <g>
+    <rect class="dg-node" x="10" y="44" width="150" height="66" rx="6"/>
+    <text class="dg-title" x="21" y="67">Sources</text>
+    <text class="dg-sub" x="21" y="85">content +</text>
+    <text class="dg-sub" x="21" y="99">provenance</text>
+  </g>
+  <g>
+    <rect class="dg-node" x="10" y="144" width="150" height="66" rx="6"/>
+    <text class="dg-title" x="21" y="167">Parse + chunk</text>
+    <text class="dg-sub" x="21" y="185">versioned</text>
+    <text class="dg-sub" x="21" y="199">evidence</text>
+  </g>
+  <g>
+    <rect class="dg-node dg-node--key" x="10" y="244" width="150" height="66" rx="6"/>
+    <text class="dg-title" x="21" y="267">Search index</text>
+    <text class="dg-sub" x="21" y="285">vectors +</text>
+    <text class="dg-sub" x="21" y="299">metadata</text>
+  </g>
+  <g>
+    <rect class="dg-node" x="190" y="44" width="150" height="66" rx="6"/>
+    <text class="dg-title" x="201" y="67">Question</text>
+    <text class="dg-sub" x="201" y="85">request +</text>
+    <text class="dg-sub" x="201" y="99">caller identity</text>
+  </g>
+  <g>
+    <rect class="dg-node" x="190" y="144" width="150" height="66" rx="6"/>
+    <text class="dg-title" x="201" y="167">Authorize</text>
+    <text class="dg-sub" x="201" y="185">allowed</text>
+    <text class="dg-sub" x="201" y="199">collections</text>
+  </g>
+  <g>
+    <rect class="dg-node" x="190" y="244" width="150" height="66" rx="6"/>
+    <text class="dg-title" x="201" y="267">Retrieve</text>
+    <text class="dg-sub" x="201" y="285">ranked</text>
+    <text class="dg-sub" x="201" y="299">evidence IDs</text>
+  </g>
+  <g>
+    <rect class="dg-node" x="190" y="344" width="150" height="66" rx="6"/>
+    <text class="dg-title" x="201" y="367">Assemble</text>
+    <text class="dg-sub" x="201" y="385">deduplicate,</text>
+    <text class="dg-sub" x="201" y="399">fit the budget</text>
+  </g>
+  <g>
+    <rect class="dg-node" x="190" y="444" width="150" height="66" rx="6"/>
+    <text class="dg-title" x="201" y="467">Generate</text>
+    <text class="dg-sub" x="201" y="485">validated answer</text>
+    <text class="dg-sub" x="201" y="499">with citations</text>
+  </g>
+  <path class="dg-edge" d="M38 115 V139" marker-end="url(#dg-evidence-head-n)"/>
+  <text class="dg-label" x="48" y="131" text-anchor="start">bytes</text>
+  <path class="dg-edge" d="M38 215 V239" marker-end="url(#dg-evidence-head-n)"/>
+  <text class="dg-label" x="48" y="231" text-anchor="start">embed</text>
+  <path class="dg-edge dg-edge--policy" d="M218 115 V139" marker-end="url(#dg-evidence-head-n)"/>
+  <text class="dg-label" x="228" y="131" text-anchor="start">identity</text>
+  <path class="dg-edge dg-edge--policy" d="M218 215 V239" marker-end="url(#dg-evidence-head-n)"/>
+  <text class="dg-label" x="228" y="231" text-anchor="start">+ scope</text>
+  <path class="dg-edge" d="M218 315 V339" marker-end="url(#dg-evidence-head-n)"/>
+  <text class="dg-label" x="228" y="331" text-anchor="start">+ matches</text>
+  <path class="dg-edge" d="M218 415 V439" marker-end="url(#dg-evidence-head-n)"/>
+  <text class="dg-label" x="228" y="431" text-anchor="start">+ context</text>
+  <path class="dg-edge" d="M164 277 H186" marker-end="url(#dg-evidence-head-n)"/>
+  <text class="dg-label" x="10" y="328" text-anchor="start">searchable evidence →</text>
+  <g>
+    <path class="dg-edge" d="M10 388 h28"/>
+    <text class="dg-label" x="48" y="392" text-anchor="start">data</text>
+    <path class="dg-edge dg-edge--policy" d="M10 410 h28"/>
+    <text class="dg-label" x="48" y="414" text-anchor="start">policy check</text>
+    <rect class="dg-node dg-node--key" x="17" y="426" width="14" height="12" rx="3"/>
+    <text class="dg-label" x="48" y="436" text-anchor="start">shared store</text>
+  </g>
+</svg>

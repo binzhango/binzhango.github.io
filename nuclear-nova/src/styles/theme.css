@@ -1,0 +1,100 @@
+/*
+ * Site theme: neutral paper, near-black ink, one accent.
+ *
+ * The Astryx components still run under data-astryx-theme="butter"; this file
+ * replaces Butter's palette, fonts, radii and shadows with the blog's own.
+ * It is unlayered on purpose, so it wins over Butter's @layer astryx-theme.
+ */
+@font-face {
+  font-family: 'Geist';
+  src: url('../assets/fonts/geist-latin-variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../assets/fonts/geist-mono-latin-variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root[data-astryx-theme='butter'] {
+  /* Type */
+  --font-family-body: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-family-heading: var(--font-family-body);
+  --font-family-code: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Neutrals: one warm-gray family in both themes. */
+  --color-background-body: light-dark(#fbfaf8, #0f1012);
+  --color-background-surface: light-dark(#ffffff, #17181b);
+  --color-background-card: light-dark(#ffffff, #17181b);
+  --color-background-popover: light-dark(#ffffff, #1b1d20);
+  --color-background-muted: light-dark(#f3f2ef, #1e2024);
+  --color-background-inverted: light-dark(#17181a, #ededee);
+  --color-neutral: light-dark(#17181a0f, #ededee1a);
+  --color-overlay: light-dark(#17181a80, #0f1012cc);
+  --color-overlay-hover: light-dark(#17181a0d, #ededee0f);
+  --color-overlay-pressed: light-dark(#17181a1a, #ededee1a);
+  --color-text-primary: light-dark(#17181a, #ededee);
+  --color-text-secondary: light-dark(#63646a, #9a9ca1);
+  --color-text-disabled: light-dark(#a7a8ab, #5d5f65);
+  --color-icon-primary: var(--color-text-primary);
+  --color-icon-secondary: var(--color-text-secondary);
+  --color-icon-disabled: var(--color-text-disabled);
+  --color-border: light-dark(#e7e5e0, #2a2c31);
+  --color-border-emphasized: light-dark(#cfccc5, #3d4047);
+  --color-skeleton: light-dark(#e7e5e0, #2a2c31);
+  --color-shadow: light-dark(#17181a14, #00000066);
+  --color-on-light: #17181a;
+
+  /* The single accent. */
+  --color-accent: light-dark(#d0440a, #ff7a45);
+  --color-accent-muted: light-dark(#d0440a26, #ff7a4533);
+  --color-text-accent: light-dark(#bb3d09, #ff8b5e);
+  --color-icon-accent: var(--color-text-accent);
+  --color-on-accent: light-dark(#ffffff, #17181a);
+
+  /* Syntax roles, also reused as the five data hues for diagrams and callouts. */
+  --color-syntax-background: var(--color-background-surface);
+  --color-syntax-keyword: light-dark(#b4380b, #ff8b5e);
+  --color-syntax-string: light-dark(#1a7a4a, #7fd6a4);
+  --color-syntax-comment: light-dark(#7a7c82, #7e8189);
+  --color-syntax-number: light-dark(#9a5700, #f2b866);
+  --color-syntax-function: light-dark(#2456c9, #8ab4ff);
+  --color-syntax-type: light-dark(#6b46c1, #b9a2ff);
+  --color-syntax-variable: light-dark(#3d4047, #d2d4d8);
+  --color-syntax-operator: light-dark(#6b6c70, #9a9ca1);
+  --color-syntax-constant: light-dark(#9a5700, #f2b866);
+  --color-syntax-tag: light-dark(#b4264f, #ff9db5);
+  --color-syntax-attribute: light-dark(#6b46c1, #b9a2ff);
+  --color-syntax-property: light-dark(#0f6a8f, #6cc7e6);
+  --color-syntax-punctuation: light-dark(#6b6c70, #9a9ca1);
+
+  /* Shape and depth: tight corners, hairlines before shadows. */
+  --radius-inner: 4px;
+  --radius-element: 6px;
+  --radius-container: 10px;
+  --radius-page: 14px;
+  --shadow-low: 0 1px 2px light-dark(#17181a0f, #00000059);
+  --shadow-med: 0 4px 14px light-dark(#17181a14, #00000066);
+  --shadow-high: 0 12px 32px light-dark(#17181a1f, #00000080);
+}
+
+/* Butter hard-codes its blue on these component variants, so tokens alone do not reach them.
+   :where() keeps the specificity equal to Butter's own rules, so components can still restyle. */
+:where(:root[data-astryx-theme='butter']) .astryx-button[data-variant='ghost'] { color: var(--color-text-primary); }
+:where(:root[data-astryx-theme='butter']) .astryx-button[data-variant='secondary'] {
+  border-width: 1px;
+  border-color: var(--color-border-emphasized);
+  color: var(--color-text-primary);
+}
+:where(:root[data-astryx-theme='butter']) .astryx-button[data-variant='secondary']:hover:where(:not(:disabled, [aria-disabled='true'])) {
+  border-color: var(--color-text-primary);
+  background-color: var(--color-background-surface);
+}
+:where(:root[data-astryx-theme='butter']) .astryx-button[data-variant='primary'] {
+  background-color: var(--color-text-primary);
+  color: var(--color-background-body);
+}

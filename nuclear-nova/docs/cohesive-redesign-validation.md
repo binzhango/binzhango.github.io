@@ -1,3 +1,5 @@
+> **Superseded (2026-12-05).** This document describes an earlier redesign. The current design is in `../AGENTS.md` and `../src/styles/theme.css`. Kept as history; do not follow its colours, fonts or layout.
+
 # Cohesive redesign validation — September 13, 2026
 
 Local production preview: http://127.0.0.1:4322/

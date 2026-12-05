@@ -1,7 +1,5 @@
-.post.post--interview { background: var(--canvas); border-radius: 1rem; padding: clamp(1rem, 2vw, 1.75rem); }
+.post.post--interview { background: transparent; padding: 0; }
 .post.post--interview .post-header { padding: 0 0 1.5rem; margin: 0 0 1.5rem; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
-.post.post--interview .post-header h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 650; }
-.post.post--interview .post-taxonomy { margin-top: 1rem; padding-top: .75rem; border-color: var(--line); }
 .post.post--interview .post-content { max-width: 100%; }
 .post.post--interview .post-content > p { max-width: 65ch; }
 .interview-bank { margin-top: 2rem; }
@@ -13,7 +11,7 @@
 .interview-bank :is(.astryx-button, .astryx-text-input, input[data-search]) { min-height: 44px; }
 .interview-bank .code-controls button { min-height: 44px; }
 :root[data-theme] .interview-bank .code-controls button[aria-pressed='true'] { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
-.interview-bank [aria-pressed='true'], .interview-bank .interview-primary { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
+.interview-bank [aria-pressed='true'], .interview-bank .interview-primary { color: var(--canvas); background: var(--ink); border-color: var(--ink); }
 .interview-bank :is(button, input, select, summary, a):focus-visible, .interview-rail a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .interview-prompt:focus { outline: 2px solid var(--accent-line); outline-offset: .4rem; border-radius: .25rem; }
 .interview-mode { display: inline-grid; grid-template-columns: 1fr 1fr; gap: .25rem; padding: .25rem; border: 1px solid var(--line); border-radius: .75rem; margin-bottom: 1.5rem; background: var(--surface); }

@@ -59,19 +59,32 @@ test('article contents group deep headings and navigate with the keyboard', asyn
   await expect(disclosure.getByRole('treeitem', { name: 'Whitening', exact: true })).toBeVisible();
 });
 
-test('left sidebar collapses and navigates posts by year', async ({ page }) => {
+// Articles use a reading layout without the posts sidebar; the listing pages keep it.
+test('article pages keep the reading column free of the posts sidebar', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/posts/2026/03-07-prompt-in-llm/');
+  await expect(page.locator('article.post')).toBeVisible();
+  await expect(page.locator('.blog-primary')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'On this page' })).toBeVisible();
+  const prose = page.locator('.post-content > p').first();
+  const { width } = (await prose.boundingBox())!;
+  const fontSize = await prose.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+  // Running text stays near a 70-80 character measure.
+  expect(width / fontSize).toBeLessThanOrEqual(42);
+});
+
+test('left sidebar collapses and navigates posts by year', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/posts/');
   const sidebar = page.locator('.blog-primary');
   const collapse = sidebar.getByRole('button', { name: 'Collapse posts sidebar' });
   const expand = sidebar.getByRole('button', { name: 'Expand posts sidebar' });
   const nav = sidebar.getByRole('navigation', { name: 'Posts by year' });
-  const article = page.locator('article.post');
+  const main = page.locator('.blog-main');
   await expect(nav).toBeVisible();
   const expanded = (await sidebar.boundingBox())!;
-  const articleStart = (await article.boundingBox())!.x;
-  expect(expanded.x).toBeLessThan(articleStart);
-  await expect(nav.locator('[aria-current="page"]')).toHaveAttribute('href', '/posts/2026/03-07-prompt-in-llm/');
+  const mainStart = (await main.boundingBox())!.x;
+  expect(expanded.x).toBeLessThan(mainStart);
 
   await expect(collapse).toHaveAttribute('aria-expanded', 'true');
   await collapse.press('Enter');
@@ -85,7 +98,7 @@ test('left sidebar collapses and navigates posts by year', async ({ page }) => {
   }).toEqual([84, 40]);
   const collapsed = (await sidebar.boundingBox())!;
   expect(collapsed.x).toBe(expanded.x);
-  expect((await article.boundingBox())!.x).toBeLessThan(articleStart);
+  expect((await main.boundingBox())!.x).toBeLessThan(mainStart);
   await page.reload();
   await expect(nav).toBeHidden();
   await expand.press('Enter');
@@ -101,28 +114,38 @@ test('left sidebar collapses and navigates posts by year', async ({ page }) => {
   await expect(sidebar.locator('.blog-posts-search').getByRole('status')).toHaveText('No matching posts.');
   await search.clear();
   await expect(older).toHaveAttribute('open', '');
-  await older.locator('a[href="/posts/2025/09-29-langchain/"]').click();
-  await expect(page).toHaveURL(/\/posts\/2025\/09-29-langchain\/$/);
-  await expect(nav.locator('[aria-current="page"]')).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 900 });
   await expect(nav).toBeHidden();
   await expect(collapse).toBeHidden();
   await sidebar.locator('.blog-posts > summary').press('Enter');
-  await expect(nav.locator('[aria-current="page"]')).toBeVisible();
+  await expect(nav).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await older.locator('a[href="/posts/2025/09-29-langchain/"]').click();
+  await expect(page).toHaveURL(/\/posts\/2025\/09-29-langchain\/$/);
 });
 
 test('sidebar post previews reveal truncated titles on hover and keyboard focus', async ({ page }) => {
-  await page.goto('/posts/2026/03-07-prompt-in-llm/');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/posts/');
   const nav = page.getByRole('navigation', { name: 'Posts by year' });
-  const link = nav.locator('[aria-current="page"]');
+  const link = nav.locator('a[href="/posts/2026/03-07-prompt-in-llm/"]');
   const title = (await link.textContent())!.trim();
   const card = page.locator('.sidebar-post-preview');
   const hydratedSidebar = page.locator('astro-island:not([ssr]):has(#blog-posts-nav)');
 
   await expect(hydratedSidebar).toHaveCount(1);
-  expect(await link.locator('span').evaluate(span => span.scrollWidth > span.clientWidth)).toBe(true);
+  // Titles wrap instead of being cut on one line; nothing in the open year is clipped.
+  const clipped = await nav.locator('.post-year[open] a > span').evaluateAll(
+    spans => spans.filter(span => span.scrollHeight > span.clientHeight + 1 || span.scrollWidth > span.clientWidth + 1).length);
+  expect(clipped).toBe(0);
   await expect(link).toHaveAccessibleName(title);
+  // Series posts show a chapter number and a shared label; the name keeps the full title.
+  const chapter = nav.locator('a[href="/posts/2026/09-23-rag-engineering-10-security-governance/"]');
+  await expect(chapter).toHaveText('Secure and Operate a RAG System');
+  await expect(chapter).toHaveAttribute('data-chapter', '10');
+  await expect(chapter).toHaveAccessibleName('RAG Engineering 10: Secure and Operate a RAG System');
+  await expect(nav.locator('.post-series-label').first()).toHaveText('RAG Engineering');
   await link.hover();
   await expect(card.locator('strong')).toHaveText(title);
   await expect(card.locator('time')).toHaveAttribute('datetime', '2026-03-07');
@@ -135,14 +158,18 @@ test('sidebar post previews reveal truncated titles on hover and keyboard focus'
   await page.reload();
   await expect(hydratedSidebar).toHaveCount(1);
   const search = page.getByRole('searchbox', { name: 'Find a post' });
+  await search.fill('rag engineering 10');
+  await expect(chapter).toBeVisible();
+  await expect(nav.locator('a:visible')).toHaveCount(1);
   await search.fill('From Prompt to Response');
+  await expect(nav.locator('.post-series')).toBeHidden();
   await search.press('Tab');
   await page.keyboard.press('Tab');
   await expect(link).toBeFocused();
   await expect(card).toBeVisible();
 });
 
-test('code tokens have distinct syntax colors in both Butter themes', async ({ page }) => {
+test('code tokens have distinct syntax colors in both themes', async ({ page }) => {
   await page.goto('/posts/2026/08-27-rag-engineering-01-inspectable-rag-baseline/');
   const json = page.locator('pre[data-language="json"]').first();
   const key = json.locator('code span[style*="--shiki-light:"]').filter({ hasText: /chunk_id/ }).first();
@@ -150,80 +177,143 @@ test('code tokens have distinct syntax colors in both Butter themes', async ({ p
   const python = page.locator('pre[data-language="python"]').first();
   const keyword = python.locator('code span[style*="--shiki-light:"]').filter({ hasText: /^assert$/ }).first();
 
-  await expect(key).toHaveCSS('color', 'rgb(22, 90, 158)');
-  await expect(value).toHaveCSS('color', 'rgb(7, 106, 67)');
-  await expect(keyword).toHaveCSS('color', 'rgb(116, 49, 165)');
+  await expect(key).toHaveCSS('color', 'rgb(15, 106, 143)');
+  await expect(value).toHaveCSS('color', 'rgb(26, 122, 74)');
+  await expect(keyword).toHaveCSS('color', 'rgb(180, 56, 11)');
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
-  await expect(key).toHaveCSS('color', 'rgb(142, 197, 255)');
-  await expect(value).toHaveCSS('color', 'rgb(155, 212, 156)');
-  await expect(keyword).toHaveCSS('color', 'rgb(216, 173, 255)');
+  await expect(key).toHaveCSS('color', 'rgb(108, 199, 230)');
+  await expect(value).toHaveCSS('color', 'rgb(127, 214, 164)');
+  await expect(keyword).toHaveCSS('color', 'rgb(255, 139, 94)');
 });
 
-test('inline code stands out in both Butter themes', async ({ page }) => {
+test('inline code is a neutral chip in both themes', async ({ page }) => {
   await page.goto('/posts/2024/how-to-execute-python-module/');
   const inlineCode = page.locator('.post-content p > code').filter({ hasText: /^runpy$/ });
-  await expect(inlineCode).toHaveCSS('color', 'rgb(68, 60, 0)');
+  await expect(inlineCode).toHaveCSS('color', 'rgb(23, 24, 26)');
   await expect(inlineCode).toHaveCSS('box-shadow', /inset/);
+  await expect(inlineCode).toHaveCSS('font-family', /^"Geist Mono"/);
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
-  await expect(inlineCode).toHaveCSS('color', 'rgb(253, 238, 140)');
+  await expect(inlineCode).toHaveCSS('color', 'rgb(237, 237, 238)');
   await expect(inlineCode).toHaveCSS('box-shadow', /inset/);
 });
 
-test('paragraph emphasis uses distinct Butter accents in each theme', async ({ page }) => {
+test('paragraph emphasis stays in ink; only caution takes a hue', async ({ page }) => {
   await page.goto('/posts/2026/09-14-rag-engineering-07-query-planning-safe-structured-retrieval/');
   const prose = page.locator('.post-content');
   const defaultBold = prose.locator('p strong').filter({ hasText: /^illustrative plan$/ });
   const process = prose.locator('p strong').filter({ hasText: /^illustrative intermediate representation$/ });
-  const data = prose.locator('p strong').filter({ hasText: /^SQL example$/ });
+  const caution = prose.locator('p strong').filter({ hasText: /^SQL example$/ });
   await process.evaluate((term) => term.setAttribute('data-emphasis', 'process'));
-  await data.evaluate((term) => term.setAttribute('data-emphasis', 'data'));
+  await caution.evaluate((term) => term.setAttribute('data-emphasis', 'caution'));
 
-  await expect(defaultBold).toHaveCSS('color', 'rgb(82, 35, 123)');
-  await expect(process).toHaveCSS('color', 'rgb(0, 72, 45)');
-  await expect(data).toHaveCSS('color', 'rgb(32, 58, 108)');
+  await expect(defaultBold).toHaveCSS('color', 'rgb(23, 24, 26)');
+  await expect(defaultBold).toHaveCSS('font-weight', '600');
+  await expect(process).toHaveCSS('color', 'rgb(23, 24, 26)');
+  await expect(caution).toHaveCSS('color', 'rgb(154, 87, 0)');
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
-  await expect(defaultBold).toHaveCSS('color', 'rgb(221, 185, 246)');
-  await expect(process).toHaveCSS('color', 'rgb(148, 211, 187)');
-  await expect(data).toHaveCSS('color', 'rgb(189, 197, 235)');
+  await expect(defaultBold).toHaveCSS('color', 'rgb(237, 237, 238)');
+  await expect(process).toHaveCSS('color', 'rgb(237, 237, 238)');
+  await expect(caution).toHaveCSS('color', 'rgb(242, 184, 102)');
 });
 
-test('Butter theme follows the homepage toggle and persists across navigation', async ({ page }) => {
+test('site theme follows the homepage toggle and persists across navigation', async ({ page }) => {
   await page.goto('/');
   const primary = page.getByRole('link', { name: 'Browse articles' });
   const secondary = page.getByRole('link', { name: 'Reading collections' });
   const title = page.getByRole('heading', { level: 1 });
-  const header = page.getByRole('banner');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(253, 251, 228)');
-  await expect(header).toHaveCSS('background-color', 'rgb(253, 251, 228)');
-  await expect(title).toHaveCSS('color', 'rgb(34, 91, 255)');
-  await expect(title).toHaveCSS('font-family', /^Outfit,/);
-  await expect.poll(() => page.evaluate(() => [...document.fonts].some(font => font.family === 'Outfit' && font.status === 'loaded'))).toBe(true);
-  await expect(primary).toHaveCSS('background-color', 'rgb(34, 91, 255)');
-  await expect(primary).toHaveCSS('color', 'rgb(255, 255, 255)');
-  await expect(primary).toHaveCSS('border-radius', '8px');
-  await expect(primary).toHaveCSS('height', '40px');
-  await expect(secondary).toHaveCSS('border-top-color', 'rgb(34, 91, 255)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(251, 250, 248)');
+  await expect(title).toHaveCSS('color', 'rgb(23, 24, 26)');
+  await expect(title).toHaveCSS('font-family', /^Geist,/);
+  await expect.poll(() => page.evaluate(() => [...document.fonts].some(font => font.family === 'Geist' && font.status === 'loaded'))).toBe(true);
+  await expect(primary).toHaveCSS('background-color', 'rgb(23, 24, 26)');
+  await expect(primary).toHaveCSS('color', 'rgb(251, 250, 248)');
+  await expect(primary).toHaveCSS('border-radius', '6px');
+  await expect(primary).toHaveCSS('height', '44px');
+  await expect(secondary).toHaveCSS('border-top-color', 'rgb(207, 204, 197)');
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(38, 26, 19)');
-  await expect(header).toHaveCSS('background-color', 'rgb(38, 26, 19)');
-  await expect(title).toHaveCSS('color', 'rgb(253, 238, 140)');
-  await expect(primary).toHaveCSS('background-color', 'rgb(253, 238, 140)');
-  await expect(primary).toHaveCSS('color', 'rgb(29, 28, 17)');
-  await expect(secondary).toHaveCSS('border-top-color', 'rgb(253, 238, 140)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 16, 18)');
+  await expect(title).toHaveCSS('color', 'rgb(237, 237, 238)');
+  await expect(primary).toHaveCSS('background-color', 'rgb(237, 237, 238)');
+  await expect(primary).toHaveCSS('color', 'rgb(15, 16, 18)');
+  await expect(secondary).toHaveCSS('border-top-color', 'rgb(61, 64, 71)');
   await primary.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
+test('every page ships social metadata, a feed link, and a designed 404', async ({ page, request }) => {
+  await page.goto('/posts/2026/11-17-understanding-model-apis/');
+  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/og\/2026\/11-17-understanding-model-apis\.png$/);
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+  await expect(page.locator('link[rel="alternate"][type="application/rss+xml"]')).toHaveAttribute('href', '/rss.xml');
+  const feed = await request.get('/rss.xml');
+  expect(feed.ok()).toBe(true);
+  expect(await feed.text()).toContain('<title>Choosing a model API</title>');
+  await page.goto('/404.html');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('not in the index');
+  await expect(page.getByRole('link', { name: 'Browse articles' })).toBeVisible();
+});
+
 test('representative blog figures load and stay readable', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto('/posts/2026/08-27-rag-engineering-01-inspectable-rag-baseline/');
+  await page.goto('/posts/2026/08-30-rag-engineering-02-chunking-is-a-retrieval-decision/');
   const diagram = page.locator('.rag-diagram').first();
   await diagram.scrollIntoViewIfNeeded();
   await expect(diagram.locator('.rag-figure-light')).toHaveJSProperty('complete', true);
   expect(await diagram.locator('.rag-figure-light').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await page.goto('/posts/2026/08-27-rag-engineering-01-inspectable-rag-baseline/');
   await expect(page.locator('.rag-table').first()).toBeVisible();
   await page.goto('/posts/2026/03-07-prompt-in-llm/');
   await expect(page.locator('.reading-map')).toBeVisible();
+});
+
+test('inline SVG diagrams fit the column, use the site font and theme, and swap layout on phones', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/posts/2026/08-27-rag-engineering-01-inspectable-rag-baseline/');
+  const figure = page.locator('figure.diagram').first();
+  const wide = figure.locator('svg.diagram__wide');
+  const narrow = figure.locator('svg.diagram__narrow');
+  await expect(wide).toBeVisible();
+  await expect(narrow).toBeHidden();
+  await expect(wide).toHaveAttribute('role', 'img');
+  await expect(wide).toHaveAccessibleName(/^Two tracks meet at the search index/);
+  // No sideways scrolling: the drawing is exactly as wide as its frame.
+  const fit = await figure.evaluate((element) => {
+    const svg = element.querySelector('svg.diagram__wide')!;
+    const body = element.querySelector('.diagram__body')!;
+    return { svg: svg.getBoundingClientRect().width, body: body.clientWidth, scrolls: body.scrollWidth > body.clientWidth };
+  });
+  expect(fit.scrolls).toBe(false);
+  expect(Math.abs(fit.svg - fit.body)).toBeLessThan(1);
+  // Text is real text in the site font, never smaller than 9.5px on screen, and stays inside its box.
+  const text = await wide.evaluate((svg: SVGSVGElement) => {
+    const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+    const sizes = Array.from(svg.querySelectorAll('text'), (node) => parseFloat(getComputedStyle(node).fontSize) * scale);
+    const overflowing = Array.from(svg.querySelectorAll('g')).flatMap((group) => {
+      const rect = group.querySelector<SVGRectElement>('rect.dg-node');
+      if (!rect || rect.width.baseVal.value < 40) return [];
+      const box = rect.getBBox();
+      return Array.from(group.querySelectorAll('text')).filter((node) => {
+        const bounds = node.getBBox();
+        return bounds.x + bounds.width > box.x + box.width - 4;
+      }).map((node) => node.textContent);
+    });
+    return { smallest: Math.min(...sizes), overflowing, font: getComputedStyle(svg.querySelector('.dg-title')!).fontFamily };
+  });
+  expect(text.smallest).toBeGreaterThanOrEqual(9.5);
+  expect(text.overflowing).toEqual([]);
+  expect(text.font).toMatch(/^Geist,/);
+  const key = wide.locator('.dg-node--key');
+  await expect(key).toHaveCount(2);
+  await expect(key.first()).toHaveCSS('stroke', 'rgb(208, 68, 10)');
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+  await expect(key.first()).toHaveCSS('stroke', 'rgb(255, 122, 69)');
+  await expect(wide.locator('.dg-title').first()).toHaveCSS('fill', 'rgb(237, 237, 238)');
+
+  await page.setViewportSize({ width: 390, height: 900 });
+  await expect(narrow).toBeVisible();
+  await expect(wide).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('article lightbox opens by keyboard and returns focus', async ({ page }) => {
@@ -235,6 +325,70 @@ test('article lightbox opens by keyboard and returns focus', async ({ page }) =>
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(image).toBeFocused();
+});
+
+test('previous and next cards mirror each other with arrows on the outer edges', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/posts/2026/11-05-hindsight-jev-memory-informed-decisions/');
+  const prev = page.locator('.post-nav__link--prev');
+  const next = page.locator('.post-nav__link--next');
+  const box = async (locator: ReturnType<typeof page.locator>) => (await locator.boundingBox())!;
+  expect((await box(prev.locator('.post-nav__icon'))).x).toBeLessThan((await box(prev.locator('.post-nav__title'))).x);
+  expect((await box(next.locator('.post-nav__icon'))).x).toBeGreaterThan((await box(next.locator('.post-nav__title'))).x);
+  await expect(next).toHaveCSS('text-align', 'right');
+  await expect(prev).toHaveAccessibleName(/^Previous/);
+  await expect(next).toHaveAccessibleName(/^Next/);
+});
+
+test('the bottom pager is centred under the list and stays on one row', async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/posts/page/3/');
+    const pager = page.getByRole('navigation', { name: 'Blog pagination (bottom)' });
+    const list = (await page.locator('.blog-main .post-list').boundingBox())!;
+    const buttons = await pager.locator('.astryx-button').evaluateAll(
+      nodes => nodes.map(node => { const { left, right, top } = node.getBoundingClientRect(); return { left, right, top }; }));
+    const centre = (buttons[0].left + buttons.at(-1)!.right) / 2;
+    expect(Math.abs(centre - (list.x + list.width / 2))).toBeLessThan(2);
+    expect(new Set(buttons.map(button => Math.round(button.top))).size).toBe(1);
+  }
+  const current = page.getByRole('navigation', { name: 'Blog pagination (bottom)' }).locator('[aria-current="page"]');
+  await expect(current).toHaveText('3');
+  await expect(current).toHaveCSS('background-color', 'rgb(23, 24, 26)');
+});
+
+test('the archive is a compact index, distinct from the paginated blog listing', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/archive/');
+  const rows = page.locator('.archive-row');
+  // Every post on one page, one line each: no excerpts and no posts sidebar.
+  expect(await rows.count()).toBeGreaterThan(60);
+  await expect(page.locator('.blog-primary')).toHaveCount(0);
+  await expect(page.locator('.archive-row p')).toHaveCount(0);
+  const first = (await rows.first().boundingBox())!;
+  expect(first.height).toBeLessThan(60);
+  // Newest first inside a year, with no pinned post on top.
+  const dates = await page.locator('#y2026 time').evaluateAll(nodes => nodes.map(node => node.getAttribute('datetime')!));
+  expect(dates).toEqual([...dates].sort().reverse());
+  await expect(rows.first().locator('.archive-row__title')).toHaveAccessibleName('Choosing a model API');
+  // Series posts keep their full title as the accessible name.
+  await expect(page.locator('.archive-row__title[href="/posts/2026/09-23-rag-engineering-10-security-governance/"]'))
+    .toHaveAccessibleName('RAG Engineering 10: Secure and Operate a RAG System');
+
+  await page.locator('.archive-years a[href="#y2024"]').click();
+  await expect(page).toHaveURL(/#y2024$/);
+  await expect(page.locator('#y2024 .archive-year__label')).toBeInViewport();
+  await page.locator('#y2024 h2 a').click();
+  await expect(page).toHaveURL(/\/archive\/2024\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('2024');
+  await expect(page.locator('.archive-years a[aria-current="page"]')).toContainText('2024');
+  await expect(page.locator('.archive-row')).toHaveCount(10);
+  await page.locator('.archive-tags summary').click();
+  await expect(page.locator('.archive-tags__links a').first()).toBeVisible();
+
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto('/archive/');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('RAG article navigation follows the ten-part series', async ({ page }) => {

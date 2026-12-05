@@ -70,9 +70,14 @@ async function mountCard(host) {
     const config = await response.json();
     const p = config.parameters;
     const loader = new THREE.TextureLoader();
+    // The homepage prefers the WebP copies written by sync:card (about a tenth of the PNG bytes).
+    const loadImage = async (href) => {
+      try { return await loader.loadAsync(href.replace(/\.png$/, '.webp')); }
+      catch { return loader.loadAsync(href); }
+    };
     const load = async (name) => {
       const texture = config.assets[name]
-        ? await loader.loadAsync(new URL(config.assets[name], base).href)
+        ? await loadImage(new URL(config.assets[name], base).href)
         : new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
       texture.colorSpace = THREE.NoColorSpace;
       texture.needsUpdate = true;

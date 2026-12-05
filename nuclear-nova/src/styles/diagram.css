@@ -1,0 +1,37 @@
+/*
+ * Inline diagrams.
+ *
+ * Diagrams are SVG files in public/diagrams/, drawn at the article column's real size and inlined
+ * at build time (src/plugins/rehype-inline-svg.mjs). They use these classes instead of their own
+ * colours and fonts, so one file serves the light and dark themes.
+ */
+.post-content figure.diagram { margin: 2.25rem 0; }
+.post-content .diagram__title { margin: 0 0 .75rem; color: var(--ink); font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
+/* The drawing carries its own margins, so the frame adds none at the sides. */
+.diagram__body { padding: .75rem 0; border: 1px solid var(--line); border-radius: var(--radius-container); background: var(--canvas); }
+.post-content figure.diagram figcaption { margin-top: .75rem; text-align: left; font-size: .8125rem; line-height: 1.5; color: var(--muted); }
+.post-content .diagram__links { margin: .5rem 0 0; font-family: var(--font-mono); font-size: .75rem; }
+
+/* A wide drawing for the article column and a stacked one for phones. */
+svg.dg { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--font-sans); }
+svg.dg.diagram__narrow { display: none; max-width: 22rem; margin-inline: auto; }
+@media (max-width: 640px) {
+  svg.dg.diagram__wide { display: none; }
+  svg.dg.diagram__narrow { display: block; }
+  .diagram__body { padding: .75rem .5rem; }
+}
+
+/* Vocabulary. Sizes are in SVG units, which equal CSS pixels at the full column width. */
+.dg { --dg-edge: color-mix(in srgb, var(--ink) 52%, var(--canvas)); }
+.dg-node { fill: var(--surface); stroke: var(--color-border-emphasized); stroke-width: 1; }
+/* The one element the figure is about. Use it once per diagram. */
+.dg-node--key { fill: color-mix(in srgb, var(--accent-fill) 9%, var(--surface)); stroke: var(--accent-fill); stroke-width: 1.5; }
+.dg-title { fill: var(--ink); font-size: 13px; font-weight: 600; letter-spacing: -.01em; }
+.dg-sub { fill: var(--muted); font-size: 11px; }
+.dg-edge { fill: none; stroke: var(--dg-edge); stroke-width: 1.25; }
+/* Dashed means a check or policy decision, not data. */
+.dg-edge--policy { stroke-dasharray: 4 3; }
+.dg-head { fill: var(--dg-edge); }
+.dg-label { fill: var(--muted); font-family: var(--font-mono); font-size: 10.5px; }
+.dg-track { fill: var(--muted); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; }
+.dg-track-name { fill: var(--ink); font-weight: 500; }

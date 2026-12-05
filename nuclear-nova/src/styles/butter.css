@@ -1,6 +1,7 @@
 @import '@astryxdesign/core/astryx.css';
 @import '@astryxdesign/theme-butter/theme.css';
-@import '@astryxdesign/theme-butter/fonts.css';
+/* The blog's own palette and fonts replace Butter's; see theme.css. */
+@import './theme.css';
 
 :root[data-astryx-theme='butter'] {
   color-scheme: light;
@@ -8,30 +9,31 @@
   --surface: var(--color-background-surface);
   --surface-muted: var(--color-background-muted);
   --ink: var(--color-text-primary);
-  --body-text: color-mix(in srgb, var(--ink) 82%, var(--color-text-secondary));
+  --body-text: light-dark(#2c2e33, #cdced1);
   --muted: var(--color-text-secondary);
   --line: var(--color-border);
-  --selection-bg: color-mix(in srgb, var(--color-accent) 24%, var(--canvas));
+  --selection-bg: color-mix(in srgb, var(--color-accent) 22%, var(--canvas));
   --selection-text: var(--ink);
   --accent: var(--color-text-accent);
-  --accent-soft: color-mix(in srgb, var(--color-accent) 12%, var(--surface));
-  --accent-line: color-mix(in srgb, var(--color-accent) 34%, var(--line));
+  --accent-fill: var(--color-accent);
+  --accent-soft: color-mix(in srgb, var(--color-accent) 5%, var(--surface));
+  --accent-line: color-mix(in srgb, var(--color-accent) 30%, var(--line));
   --card-shadow: var(--shadow-low);
   --table-head: var(--surface-muted);
   --font-sans: var(--font-family-body);
   --font-mono: var(--font-family-code);
-  --font-display: Sarina, var(--font-family-heading);
 
+  /* Data hues: diagrams, callouts and charts only. Navigation and prose use --accent. */
   --blue: var(--color-syntax-function);
   --teal: var(--color-syntax-property);
   --violet: var(--color-syntax-type);
   --amber: var(--color-syntax-number);
   --rose: var(--color-syntax-tag);
-  --blue-soft: color-mix(in srgb, var(--blue) 12%, var(--surface));
-  --teal-soft: color-mix(in srgb, var(--teal) 12%, var(--surface));
-  --violet-soft: color-mix(in srgb, var(--violet) 12%, var(--surface));
-  --amber-soft: color-mix(in srgb, var(--amber) 12%, var(--surface));
-  --rose-soft: color-mix(in srgb, var(--rose) 12%, var(--surface));
+  --blue-soft: color-mix(in srgb, var(--blue) 8%, var(--surface));
+  --teal-soft: color-mix(in srgb, var(--teal) 8%, var(--surface));
+  --violet-soft: color-mix(in srgb, var(--violet) 8%, var(--surface));
+  --amber-soft: color-mix(in srgb, var(--amber) 8%, var(--surface));
+  --rose-soft: color-mix(in srgb, var(--rose) 8%, var(--surface));
   --blue-line: color-mix(in srgb, var(--blue) 32%, var(--line));
   --teal-line: color-mix(in srgb, var(--teal) 32%, var(--line));
   --violet-line: color-mix(in srgb, var(--violet) 32%, var(--line));
@@ -60,18 +62,23 @@
   text-decoration: none;
   cursor: pointer;
 }
+[data-butter-button] { border-width: 1px; transition: background 160ms ease, border-color 160ms ease, color 160ms ease; }
 [data-butter-button='secondary'] {
-  border-color: var(--color-accent);
-  color: var(--color-text-accent);
+  border-color: var(--color-border-emphasized);
+  color: var(--color-text-primary);
 }
 [data-butter-button='primary'] {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  border-color: var(--color-text-primary);
+  background: var(--color-text-primary);
+  color: var(--color-background-body);
 }
-[data-butter-button='secondary']:hover:enabled,
+[data-butter-button='secondary']:hover:enabled {
+  border-color: var(--color-text-primary);
+  background: var(--color-background-surface);
+}
 [data-butter-button='secondary'][aria-pressed='true'] {
-  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  border-color: var(--color-text-primary);
+  background: var(--color-background-muted);
 }
 [data-butter-button='ghost']:hover:enabled { background: var(--color-overlay-hover); }
 [data-butter-button='primary']:hover:enabled { filter: brightness(.94); }

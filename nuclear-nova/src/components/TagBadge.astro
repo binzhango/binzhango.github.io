@@ -1,5 +1,4 @@
 ---
-import { Badge } from '@astryxdesign/core/Badge';
 import { slugifyTag } from '../utils/taxonomy';
 
 interface Props {
@@ -11,6 +10,6 @@ const { tag, link = true } = Astro.props;
 const tagUrl = `/tags/${slugifyTag(tag)}/`;
 ---
 
-{link ? (
-  <a href={tagUrl} class="taxonomy-badge tag-badge"><Badge label={tag} variant="yellow" /></a>
-) : <Badge className="tag-badge" label={tag} variant="yellow" />}
+{link
+  ? <a href={tagUrl} class="taxonomy-tag tag-badge">{tag}</a>
+  : <span class="taxonomy-tag tag-badge">{tag}</span>}

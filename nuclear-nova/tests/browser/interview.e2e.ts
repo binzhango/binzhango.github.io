@@ -222,15 +222,15 @@ test('complete-bank interaction measurements and local fonts', async ({ page }) 
     return {
       questions: document.querySelectorAll('[data-question]').length,
       briefAnswers: document.querySelectorAll('.interview-brief').length,
-      outfitLoaded: [...document.fonts].some(font => font.family === 'Outfit' && font.status === 'loaded'),
-      monoLoaded: [...document.fonts].some(font => font.family === 'JetBrains Mono' && font.status === 'loaded'),
+      sansLoaded: [...document.fonts].some(font => font.family === 'Geist' && font.status === 'loaded'),
+      monoLoaded: [...document.fonts].some(font => font.family === 'Geist Mono' && font.status === 'loaded'),
       samples,
     };
   });
   expect(errors).toEqual([]);
   expect(measurements.questions).toBe(762);
   expect(measurements.briefAnswers).toBe(measurements.questions);
-  expect(measurements.outfitLoaded && measurements.monoLoaded).toBe(true);
+  expect(measurements.sansLoaded && measurements.monoLoaded).toBe(true);
   await writeFile('test-results/interview/interaction-measurements.json', JSON.stringify(measurements, null, 2));
 });
 
