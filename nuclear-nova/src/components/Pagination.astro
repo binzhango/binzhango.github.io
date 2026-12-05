@@ -18,8 +18,24 @@ const { currentPage, totalPages, position } = Astro.props;
 )}
 <style is:global>
   .blog-pagination { padding-block: .75rem; }
-  .blog-pagination [aria-current='page'] {
-    background: var(--color-accent);
-    color: var(--color-on-accent);
+  /* The full pager closes the list: centred under it, with room to breathe. */
+  .blog-pagination[data-variant='pages'] { justify-content: center; padding-block: 2.5rem 0; }
+  .blog-pagination[data-variant='pages'] .astryx-pagination-list { gap: .25rem; }
+  .blog-pagination.astryx-pagination .astryx-button {
+    font-family: var(--font-mono);
+    font-size: .8125rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .blog-pagination.astryx-pagination a.astryx-button:hover { color: var(--ink); }
+  /* Phones: keep all pages and both arrows on one row. */
+  @media (max-width: 520px) {
+    .blog-pagination[data-variant='pages'] .astryx-pagination-list { flex-wrap: nowrap; justify-content: center; gap: 0; width: 100%; }
+    .blog-pagination[data-variant='pages'] .astryx-button { flex: 1 1 0; max-width: 2.75rem; min-width: 0; height: 2.75rem; padding-inline: 0; }
+  }
+  .blog-pagination.astryx-pagination .astryx-button[aria-current='page'],
+  .blog-pagination.astryx-pagination .astryx-button[aria-current='page']:hover {
+    background: var(--ink);
+    color: var(--canvas);
   }
 </style>

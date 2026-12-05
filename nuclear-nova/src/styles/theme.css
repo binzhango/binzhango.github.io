@@ -81,3 +81,20 @@
   --shadow-med: 0 4px 14px light-dark(#17181a14, #00000066);
   --shadow-high: 0 12px 32px light-dark(#17181a1f, #00000080);
 }
+
+/* Butter hard-codes its blue on these component variants, so tokens alone do not reach them.
+   :where() keeps the specificity equal to Butter's own rules, so components can still restyle. */
+:where(:root[data-astryx-theme='butter']) .astryx-button[data-variant='ghost'] { color: var(--color-text-primary); }
+:where(:root[data-astryx-theme='butter']) .astryx-button[data-variant='secondary'] {
+  border-width: 1px;
+  border-color: var(--color-border-emphasized);
+  color: var(--color-text-primary);
+}
+:where(:root[data-astryx-theme='butter']) .astryx-button[data-variant='secondary']:hover:where(:not(:disabled, [aria-disabled='true'])) {
+  border-color: var(--color-text-primary);
+  background-color: var(--color-background-surface);
+}
+:where(:root[data-astryx-theme='butter']) .astryx-button[data-variant='primary'] {
+  background-color: var(--color-text-primary);
+  color: var(--color-background-body);
+}

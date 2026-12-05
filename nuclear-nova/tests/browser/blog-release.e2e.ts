@@ -290,6 +290,23 @@ test('previous and next cards mirror each other with arrows on the outer edges',
   await expect(next).toHaveAccessibleName(/^Next/);
 });
 
+test('the bottom pager is centred under the list and stays on one row', async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/posts/page/3/');
+    const pager = page.getByRole('navigation', { name: 'Blog pagination (bottom)' });
+    const list = (await page.locator('.blog-main .post-list').boundingBox())!;
+    const buttons = await pager.locator('.astryx-button').evaluateAll(
+      nodes => nodes.map(node => { const { left, right, top } = node.getBoundingClientRect(); return { left, right, top }; }));
+    const centre = (buttons[0].left + buttons.at(-1)!.right) / 2;
+    expect(Math.abs(centre - (list.x + list.width / 2))).toBeLessThan(2);
+    expect(new Set(buttons.map(button => Math.round(button.top))).size).toBe(1);
+  }
+  const current = page.getByRole('navigation', { name: 'Blog pagination (bottom)' }).locator('[aria-current="page"]');
+  await expect(current).toHaveText('3');
+  await expect(current).toHaveCSS('background-color', 'rgb(23, 24, 26)');
+});
+
 test('RAG article navigation follows the ten-part series', async ({ page }) => {
   await page.goto('/posts/2026/08-27-rag-engineering-01-inspectable-rag-baseline/');
   await expect(page.locator('.post-nav__link--next')).toHaveAttribute('href', '/posts/2026/08-30-rag-engineering-02-chunking-is-a-retrieval-decision/');
