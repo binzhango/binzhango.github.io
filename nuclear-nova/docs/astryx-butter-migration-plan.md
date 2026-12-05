@@ -1,3 +1,5 @@
+> **Superseded (2026-12-05).** This document describes the yellow "Butter" theme. The current design is in `../AGENTS.md` and `../src/styles/theme.css`. Kept as history; do not follow its colours, fonts or layout.
+
 # Astryx Butter migration plan
 
 Replace the blog’s shared interface with Meta’s Astryx components and Butter theme in light and dark mode. Preserve the articles, URLs, anchor links, reading order, and interactive examples. The first reviewable milestone is the homepage and one technical article rendered in both themes. The migration is complete when the archive, collections, interview bank, and standalone tools also pass the checks below.
