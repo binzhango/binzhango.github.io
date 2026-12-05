@@ -307,6 +307,40 @@ test('the bottom pager is centred under the list and stays on one row', async ({
   await expect(current).toHaveCSS('background-color', 'rgb(23, 24, 26)');
 });
 
+test('the archive is a compact index, distinct from the paginated blog listing', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/archive/');
+  const rows = page.locator('.archive-row');
+  // Every post on one page, one line each: no excerpts and no posts sidebar.
+  expect(await rows.count()).toBeGreaterThan(60);
+  await expect(page.locator('.blog-primary')).toHaveCount(0);
+  await expect(page.locator('.archive-row p')).toHaveCount(0);
+  const first = (await rows.first().boundingBox())!;
+  expect(first.height).toBeLessThan(60);
+  // Newest first inside a year, with no pinned post on top.
+  const dates = await page.locator('#y2026 time').evaluateAll(nodes => nodes.map(node => node.getAttribute('datetime')!));
+  expect(dates).toEqual([...dates].sort().reverse());
+  await expect(rows.first().locator('.archive-row__title')).toHaveAccessibleName('Choosing a model API');
+  // Series posts keep their full title as the accessible name.
+  await expect(page.locator('.archive-row__title[href="/posts/2026/09-23-rag-engineering-10-security-governance/"]'))
+    .toHaveAccessibleName('RAG Engineering 10: Secure and Operate a RAG System');
+
+  await page.locator('.archive-years a[href="#y2024"]').click();
+  await expect(page).toHaveURL(/#y2024$/);
+  await expect(page.locator('#y2024 .archive-year__label')).toBeInViewport();
+  await page.locator('#y2024 h2 a').click();
+  await expect(page).toHaveURL(/\/archive\/2024\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('2024');
+  await expect(page.locator('.archive-years a[aria-current="page"]')).toContainText('2024');
+  await expect(page.locator('.archive-row')).toHaveCount(10);
+  await page.locator('.archive-tags summary').click();
+  await expect(page.locator('.archive-tags__links a').first()).toBeVisible();
+
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto('/archive/');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test('RAG article navigation follows the ten-part series', async ({ page }) => {
   await page.goto('/posts/2026/08-27-rag-engineering-01-inspectable-rag-baseline/');
   await expect(page.locator('.post-nav__link--next')).toHaveAttribute('href', '/posts/2026/08-30-rag-engineering-02-chunking-is-a-retrieval-decision/');

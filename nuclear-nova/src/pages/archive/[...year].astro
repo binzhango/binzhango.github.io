@@ -2,8 +2,9 @@
 import { getPostsByYear, getPostsByTag, type Post } from '../../utils/post-utils';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import TagBadge from '../../components/TagBadge.astro';
-import PostPreview from '../../components/PostPreview.astro';
-import BlogShell from '../../components/BlogShell.astro';
+import CategoryBadge from '../../components/CategoryBadge.astro';
+import { getPostPath } from '../../utils/post-utils';
+import { getDisplayTitle } from '../../utils/presentation';
 import { slugifyTag } from '../../utils/taxonomy';
 
 interface TagLink {
@@ -61,24 +62,111 @@ const { year, posts, postsByYear, years, tags } = Astro.props;
 const pageTitle = year ? `Archive - ${year}` : 'Archive';
 const pageDescription = year ? `Blog posts from ${year}` : 'Browse all blog posts organized by year';
 
-
+// The archive is an index: strictly newest first, with no pinned post on top.
+const byDate = (a: Post, b: Post) => (b.data.date?.getTime() ?? 0) - (a.data.date?.getTime() ?? 0);
+const allByYear = await getPostsByYear();
+const counts = Object.fromEntries(years.map((entry) => [entry, allByYear[entry]?.length ?? 0]));
+const sections = (year ? [year] : years).map((entry) => ({
+    year: entry,
+    posts: [...((year ? posts : postsByYear?.[entry]) ?? [])].sort(byDate),
+}));
+const total = sections.reduce((sum, section) => sum + section.posts.length, 0);
+const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: '2-digit', timeZone: 'UTC' });
 ---
 <BaseLayout title={pageTitle} description={pageDescription}>
-  <BlogShell>
-    <details class="archive-tags" data-disclosure><summary>Browse tags</summary><div class="archive-tags__links">{tags.map((tag) => <TagBadge tag={tag.label} />)}</div></details>
-    <header class="page-heading"><p class="eyebrow">From the archive</p><h1>{year ?? 'A growing notebook.'}</h1><p>{year ? `Everything published in ${year}.` : 'Years of learning, building, and writing things down.'}</p></header>
-    {year ? <ul class="post-list archive-posts" role="list">{(posts ?? []).map((post) => <li><PostPreview post={post} /></li>)}</ul> : years.map((entry) => (
-      <section class="year-section" aria-label={`Posts from ${entry}`}><h2><a href={`/archive/${entry}/`}>{entry}</a> <span class="meta">{postsByYear?.[entry].length} articles</span></h2><ul class="post-list archive-posts" role="list">{postsByYear?.[entry].map((post) => <li><PostPreview post={post} /></li>)}</ul></section>
-    ))}
-  </BlogShell>
+  <header class="archive-header">
+    <p class="eyebrow">Archive <span aria-hidden="true">/</span> {total} {total === 1 ? 'post' : 'posts'}{!year && years.length > 1 && <> <span aria-hidden="true">/</span> {years.at(-1)}–{years[0]}</>}</p>
+    <h1>{year ?? 'A growing notebook.'}</h1>
+    <p class="archive-lede">{year ? `Everything published in ${year}.` : 'Years of learning, building, and writing things down.'}</p>
+    <nav class="archive-years" aria-label="Jump to a year">
+      {year && <a href="/archive/">All years</a>}
+      {years.map((entry) => (
+        <a href={year ? `/archive/${entry}/` : `#y${entry}`} aria-current={year === entry ? 'page' : undefined}>
+          {entry}<span class="archive-years__count">{counts[entry]}</span>
+        </a>
+      ))}
+    </nav>
+  </header>
+
+  {sections.map((section) => (
+    <section class:list={['archive-year', { 'archive-year--single': year }]} id={`y${section.year}`} aria-label={`Posts from ${section.year}`}>
+      {/* A single-year page already names the year in its heading. */}
+      {!year && <div class="archive-year__label">
+        <h2><a href={`/archive/${section.year}/`}>{section.year}</a></h2>
+        <p>{section.posts.length} {section.posts.length === 1 ? 'post' : 'posts'}</p>
+      </div>}
+      <ol class="archive-list" role="list">
+        {section.posts.map((post) => {
+          const display = getDisplayTitle(post.data.title);
+          return (
+            <li class="archive-row">
+              <time datetime={post.data.date?.toISOString().slice(0, 10)}>{post.data.date ? day.format(post.data.date) : '—'}</time>
+              <a class="archive-row__title" href={getPostPath(post)} aria-label={post.data.title}>
+                {display.series && <span class="archive-row__series">{display.series}</span>}{display.title}
+              </a>
+              {post.data.categories?.[0] && <span class="archive-row__topic"><CategoryBadge category={post.data.categories[0]} /></span>}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  ))}
+
+  <details class="archive-tags" data-disclosure>
+    <summary>Browse by tag <span>{tags.length}</span></summary>
+    <div class="archive-tags__links">{tags.map((tag) => <TagBadge tag={tag.label} />)}</div>
+  </details>
 </BaseLayout>
 <style>
-  .archive-tags { margin-top: -.5rem; font-size: .875rem; }
-  .archive-tags summary { padding: .5rem 0; font-family: var(--font-mono); font-size: .75rem; font-weight: 500; letter-spacing: .04em; color: var(--muted); }
-  .archive-tags summary:hover { color: var(--ink); }
-  .archive-tags__links { display: flex; flex-wrap: wrap; gap: .35rem 1rem; padding-block: .85rem; max-width: 50rem; }
-  .year-section > h2 { display: flex; align-items: baseline; gap: 1rem; margin: 0; font-family: var(--font-mono); font-size: 1.25rem; font-weight: 500; letter-spacing: -.02em; }
-  .year-section > h2 a { color: var(--ink); text-decoration: none; }
-  .year-section > h2 a:hover { color: var(--accent); }
-  .archive-posts :global(.post-preview:not(.post-preview--pinned)) { padding-block: 1.1rem; }
+  /* The archive is a compact index: one line per post, so a whole year fits on a screen. */
+  .archive-header { max-width: 46rem; margin: 1rem 0 0; }
+  .archive-header .eyebrow span { color: var(--color-border-emphasized); margin-inline: .25rem; }
+  .archive-header h1 { font-size: clamp(2rem, 3.6vw, 2.75rem); letter-spacing: -.035em; margin-block: .6rem .75rem; }
+  .archive-lede { max-width: 58ch; margin: 0; font-size: 1.0625rem; line-height: 1.65; color: var(--muted); }
+  .archive-years { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.75rem; }
+  .archive-years a { display: inline-flex; align-items: baseline; gap: .5rem; min-height: 2.25rem; padding: .45rem .75rem; border: 1px solid var(--line); border-radius: var(--radius-element); font-family: var(--font-mono); font-size: .8125rem; font-weight: 500; color: var(--ink); text-decoration: none; font-variant-numeric: tabular-nums; transition: border-color 160ms ease, background 160ms ease; }
+  .archive-years a:hover { border-color: var(--ink); background: var(--surface); }
+  .archive-years a[aria-current='page'] { border-color: var(--ink); background: var(--ink); color: var(--canvas); }
+  .archive-years__count { font-size: .6875rem; color: var(--muted); }
+  .archive-years a[aria-current='page'] .archive-years__count { color: inherit; opacity: .7; }
+
+  .archive-year { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0 2rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+  .archive-year--single { grid-template-columns: minmax(0, 1fr); margin-top: 2.25rem; padding-top: .75rem; }
+  /* The year stays in view while its posts scroll past. */
+  .archive-year__label { position: sticky; top: 5.25rem; align-self: start; }
+  .archive-year__label h2 { margin: 0; font-family: var(--font-mono); font-size: 1.75rem; font-weight: 500; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .archive-year__label h2 a { color: var(--ink); text-decoration: none; transition: color 160ms ease; }
+  .archive-year__label h2 a:hover { color: var(--accent); }
+  .archive-year__label p { margin: .5rem 0 0; font-family: var(--font-mono); font-size: .6875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
+  .archive-list { list-style: none; margin: 0; padding: 0; }
+  .archive-row { position: relative; display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; align-items: baseline; gap: 1.25rem; padding: .7rem .75rem; margin-inline: -.75rem; border-radius: var(--radius-element); transition: background 140ms ease; }
+  .archive-row + .archive-row::before { content: ''; position: absolute; inset: 0 .75rem auto; border-top: 1px solid var(--line); }
+  .archive-row:hover { background: var(--surface-muted); }
+  .archive-row:hover::before, .archive-row:hover + .archive-row::before { border-color: transparent; }
+  .archive-row time { font-family: var(--font-mono); font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .archive-row__title { color: var(--ink); font-size: 1rem; font-weight: 500; line-height: 1.4; letter-spacing: -.01em; text-decoration: none; text-wrap: pretty; overflow-wrap: anywhere; transition: color 140ms ease; }
+  /* The whole row is the target; the topic link stays clickable above it. */
+  .archive-row__title::after { content: ''; position: absolute; inset: 0; }
+  .archive-row:hover .archive-row__title { color: var(--accent); }
+  .archive-row__series { margin-right: .65rem; font-family: var(--font-mono); font-size: .75rem; font-weight: 400; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
+  .archive-row__topic { position: relative; z-index: 1; }
+  .archive-row__topic :global(.category-badge) { font-size: .6875rem; white-space: nowrap; }
+
+  .archive-tags { margin-top: 3.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+  .archive-tags summary { display: inline-flex; align-items: baseline; gap: .6rem; list-style: none; padding: .5rem 0; font-family: var(--font-mono); font-size: .75rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+  .archive-tags summary span { color: var(--muted); }
+  .archive-tags summary::-webkit-details-marker { display: none; }
+  .archive-tags summary::after { content: ''; align-self: center; inline-size: .4rem; block-size: .4rem; margin-left: .15rem; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform 160ms ease; }
+  .archive-tags[open] summary::after { transform: translateY(1px) rotate(225deg); }
+  .archive-tags summary:hover { color: var(--accent); }
+  .archive-tags__links { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; padding-block: .85rem 0; }
+
+  @media (max-width: 767px) {
+    .archive-year { grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 2.25rem; }
+    .archive-year__label { position: static; display: flex; align-items: baseline; gap: .75rem; }
+    .archive-year__label p { margin: 0; }
+    .archive-row { grid-template-columns: 3.5rem minmax(0, 1fr); gap: .15rem .75rem; padding-block: .75rem; }
+    .archive-row__topic { grid-column: 2; }
+  }
 </style>
