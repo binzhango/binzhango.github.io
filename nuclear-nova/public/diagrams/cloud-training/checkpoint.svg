@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 182">
+  <defs>
+    <marker id="dg-pilot-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path class="dg-head" d="M0 .8 L7.2 4 L0 7.2 Z"/>
+    </marker>
+  </defs>
+  <rect class="dg-node" x="20" y="57" width="180" height="68" rx="6"/>
+  <text class="dg-title" x="34" y="80">A100 worker</text>
+  <text class="dg-sub" x="34" y="98">100 optimizer updates</text>
+  <text class="dg-sub" x="34" y="113">10 rows of metrics</text>
+  <rect class="dg-node dg-node--key" x="312" y="57" width="180" height="68" rx="6"/>
+  <text class="dg-title" x="326" y="80">Modal Volume</text>
+  <text class="dg-sub" x="326" y="98">Weights, CSV and receipt</text>
+  <text class="dg-sub" x="326" y="113">committed together</text>
+  <rect class="dg-node" x="604" y="10" width="176" height="68" rx="6"/>
+  <text class="dg-title" x="618" y="33">Local client</text>
+  <text class="dg-sub" x="618" y="51">Couldn’t decode the</text>
+  <text class="dg-sub" x="618" y="66">returned PyTorch version</text>
+  <rect class="dg-node" x="604" y="104" width="176" height="68" rx="6"/>
+  <text class="dg-title" x="618" y="127">Independent read</text>
+  <text class="dg-sub" x="618" y="145">914,576,946 bytes</text>
+  <text class="dg-sub" x="618" y="160">All 10 rows recovered</text>
+  <path class="dg-edge" d="M205 91 H307" marker-end="url(#dg-pilot-arrow)"/>
+  <text class="dg-label" x="256" y="82" text-anchor="middle">commit</text>
+  <path class="dg-edge" d="M110 52 V28 H599" marker-end="url(#dg-pilot-arrow)"/>
+  <text class="dg-label" x="352" y="20" text-anchor="middle">then return</text>
+  <path class="dg-edge dg-edge--policy" d="M497 106 H542 V138 H599" marker-end="url(#dg-pilot-arrow)"/>
+  <text class="dg-label" x="547" y="129">verify</text>
+</svg>
