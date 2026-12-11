@@ -2,7 +2,7 @@
 title: "Cloud GPU training with Lor and Modal"
 date: 2026-12-10
 author: BZ
-description: "Launch a GPU job on Lor, train MemCode on Modal, and use worker logs, loss values, and saved weights to decide whether a run needs a retry."
+description: "What I learned at the NeurIPS reproduction hackathon about waiting for a GPU, reading a loss curve, and deciding when to rerun a job."
 categories:
   - MACHINE LEARNING
 tags:
@@ -12,11 +12,21 @@ tags:
   - gpu-training
 ---
 
-My laptop reported an error at the end of a MemCode training run. By then, an A100 on Modal had finished 100 optimizer updates and saved 914,576,946 bytes of model weights. Running the command again would have paid for the same work twice.
+My MemCode training run ended with a Python error on my laptop. The last line from the A100 said it had finished update 100. Should I run it again?
 
-During the NeurIPS 2026 reproduction hackathon, I ran into the opposite problem on Lor. The scheduler accepted a job, but no GPU ever started it. Both incidents changed how I check a run. **Did a worker start? Did the optimizer advance? Can I read the result back?**
+I opened the storage volume on Modal. The weights were there, along with all ten rows of training metrics. The error happened when my laptop tried to read the reply. I could fix that locally and keep the run.
+
+During the NeurIPS 2026 reproduction hackathon, I also saw the reverse on Lor. I had a job ID, a successful submission and zero optimizer updates. The job was still waiting for a GPU.
+
+I came away with one question I now ask before retrying a cloud job. **What’s the last thing I can verify independently?**
 
 <!-- more -->
+
+## Why I kept a run that ended in an error
+
+In the [MemCode worker log](https://huggingface.co/spaces/binzhango/neurips-2026-memcode-reproduction/blob/c4daa835f30a3a46ddf28a8de813eda5d146adbb/logs/cloud/20261204T030810Z-r0kQOj/output.log), the final exception says the local environment is missing `torch`. Earlier in the same log, the GPU reports PyTorch 2.7.0. Both lines were accurate.
+
+The worker ran inside a Linux image with PyTorch installed. My laptop only needed the Modal client to launch the function. The trouble came from a tiny piece of metadata in the reply. `torch.__version__` looked like a string, but Python needed PyTorch to reconstruct the object on my laptop.
 
 <figure class="diagram">
 <p class="diagram__title">How the checkpoint survived a client error</p>
@@ -24,16 +34,96 @@ During the NeurIPS 2026 reproduction hackathon, I ran into the opposite problem 
 <img class="diagram__wide" data-inline-svg src="/diagrams/cloud-training/checkpoint.svg" alt="The A100 committed weights and ten metric rows to a Modal Volume before returning a receipt. The local client failed to decode the response. A separate read confirmed the checkpoint and metrics." />
 <img class="diagram__narrow" data-inline-svg src="/diagrams/cloud-training/checkpoint.narrow.svg" alt="The A100 committed weights and ten metric rows to a Modal Volume before returning a receipt. The local client failed to decode the response. A separate read confirmed the checkpoint and metrics." />
 </div>
-<figcaption>The worker saved the files before it sent the reply. That ordering gave me a second way to check the run.</figcaption>
+<figcaption>The worker committed the files to a Modal Volume before returning the receipt. I could read them even after the client failed.</figcaption>
 </figure>
 
-Lor takes a container image, a command and a resource request. Modal lets you describe the image and GPU in Python, then call a remote function. You can use either independently. I used Lor for part of the Fast KVzip benchmark and Modal for the MemCode training pilot.
+The fix in the [launcher](https://huggingface.co/spaces/binzhango/neurips-2026-memcode-reproduction/blob/c4daa835f30a3a46ddf28a8de813eda5d146adbb/reproduction/papers/2610.19472/modal_vq_pilot.py) was to return `str(torch.__version__)`. The part I’d reuse in every training job is the order of operations. Write the weights and metrics to [persistent storage](https://modal.com/docs/guide/volumes), commit them, then return a small receipt with the path, byte count and SHA-256 digest.
 
-To follow along without renting a GPU, skip to the [recorded training results](#read-the-training-results). The CSV, worker log and checkpoint receipt are public.
+There’s a limit to what I recovered. The pilot saved the model weights with `model.state_dict()`. I could load those weights for evaluation. To continue training at update 101 with the same optimizer history, I’d also need the AdamW state, learning-rate schedule, random generator states and position in the shuffled data.
 
-## Deploy a small job on Lor
+## What 100 updates taught me about training
 
-An SSH session on my Lor computer was useful for preparing files. A command in that shell runs on that computer. To put a batch job on a GPU and track it in [Lor Compute Jobs](https://lor.mirendil.dev/compute/allocations), I used `lor compute create`.
+Two columns in the [training CSV](https://huggingface.co/spaces/binzhango/neurips-2026-memcode-reproduction/blob/c4daa835f30a3a46ddf28a8de813eda5d146adbb/results/modal-v10/training_metrics.csv) changed how I read this run. The loss dropped from 183.22 to 32.66. Over the same interval, the number of distinct codes used in a batch fell from 226 to 37.
+
+| Update | Total loss | Unique codes in batch | T5 learning rate |
+| ---: | ---: | ---: | ---: |
+| 10 | 183.2204 | 226 | 4.93e-7 |
+| 40 | 104.4600 | 77 | 1.97e-6 |
+| 70 | 67.9818 | 58 | 3.45e-6 |
+| 100 | 32.6591 | 37 | 4.93e-6 |
+
+### Why I’d watch code usage alongside loss
+
+The [MemCode V10 model](https://github.com/Carry-LX/MemCode/blob/7a7257b53a396cd3b7a500977e94f8d27976e6f4/src/utils/vqvae_t5_v10.py) learns to represent a conversation using a **codebook**, a set of 1,024 vectors. It compresses T5’s representation of the conversation, picks the nearest code for each compressed vector and uses those codes to help predict the next reply.
+
+The [data loader](https://github.com/Carry-LX/MemCode/blob/7a7257b53a396cd3b7a500977e94f8d27976e6f4/vqvae_training/train_vqvae.py) slides a two-turn window over each conversation. Here’s how one invented dialogue becomes two training examples.
+
+```text
+A   Are you taking the train?
+B   Yes, the six o’clock one.
+C   Which platform?
+D   Platform four.
+
+Input A + B  →  predict C
+Input B + C  →  predict D
+```
+
+The loss combines the error in predicting the reply with a term for mapping vectors to codes. The code count answers a different question. How many distinct entries did the model select for the non-padding tokens in this batch?
+
+Was the model starting to rely on just a handful of codes? Each row reports the last batch of that update, and the batches contain different dialogues. Shorter conversations alone give the model fewer chances to use distinct codes. I couldn’t diagnose codebook collapse from those counts.
+
+**My next experiment would hold the conversations fixed.** I’d run the same validation dialogues through several checkpoints, count how often each code appears and compare validation loss. If a few codes dominate across the same inputs while validation loss stalls, I’d investigate the codebook before spending more GPU time.
+
+### How far did the pilot actually get?
+
+The last CSV row has two seemingly conflicting numbers, `step=199` and `global_step=100`. The first counts batches from zero. The second counts completed optimizer updates. The loop processes 16 dialogue pairs at a time and accumulates gradients over two batches before clipping the gradient norm to 1.0 and calling AdamW.
+
+That works out to 200 batches, or **3,200 training pairs**. The 11,118 DailyDialog conversations yielded 64,934 pairs, so the pilot saw just under 5% of one epoch. The published loop schedules ten epochs.
+
+That also explains the tiny learning rate in the last row. The loop spends the first 10% of the schedule warming up toward `1e-4` for T5 and `1e-3` for the other parameters, then applies cosine decay. At update 100, T5 had reached about 5% of its target rate.
+
+The A100 took 40.27 seconds to go from update 10 to 100, or **2.23 updates per second**. That’s a useful comparison for another run of this loop. It leaves out queueing, image setup, downloads, codebook initialization and the first ten updates.
+
+I could show that the optimizer advanced and that the worker saved weights. The [paper’s Table 2](https://arxiv.org/html/2610.19472#S4.T2) asks whether MemCode answers questions more accurately than Full Text and LightMem. That still requires training and evaluating the methods under the same protocol. The pilot left that question open.
+
+## Why I moved work from Lor to Modal
+
+Lor let me submit an image and a command to a GPU queue. I could see B300s listed in US East, yet my organization had no queue there. On other clusters my job was accepted and waited for capacity. Those two situations called for different decisions. Waiting could help with capacity. It couldn’t give me queue access.
+
+I also made a timing mistake. I started a cancellation timer when I submitted the Fast KVzip benchmark. The job spent much of that window waiting. By the time the timer fired, the GPUs were finally producing measurements.
+
+On later attempts I gave the scheduler five minutes to place a worker before trying another cluster. That was a choice for the hackathon deadline. I’d wait longer for a scarce GPU if I had the time. I set a separate limit on how long the worker could run once its command started.
+
+### How I knew which three measurements to rerun
+
+Fast KVzip benchmarks inference at different levels of key-value cache retention. I had 100 contexts, two methods and four retention ratios. That made 800 independent measurements, each covering five questions. When I switched to Modal, Lor had already produced 129 usable results.
+
+| Stopping point | New measurements | Still missing |
+| --- | ---: | ---: |
+| Lor H100 runs | 129 | 671 |
+| First Modal pause | 327 | 344 |
+| Next two Modal runs | 341 | 3 |
+| Final H100 worker | 3 | 0 |
+
+At 797 out of 800, a progress bar would have told me I was nearly done. To launch the last job, I needed to know **which three were missing**.
+
+I’d saved each result under `(repeat, context, method, ratio)`. Subtracting the verified IDs from the planned set left these three inputs for the [Modal runner](https://huggingface.co/spaces/binzhango/neurips-2026-fastkvzip-reproduction/blob/d65ace24ec370f2b372eb2937dd72791a4402475/reproduction/papers/2601.17668/modal_resume.py).
+
+```text
+(0, 95, kvzip, 0.4)
+(0, 96, kvzip, 0.4)
+(0, 98, kvzip, 0.4)
+```
+
+One H100 finished those three. I could then check all [4,000 answers](https://huggingface.co/datasets/binzhango/neurips-2026-fastkvzip-measurements). Three baseline accuracies still differed from the paper, but I knew the gaps came from the measured results rather than missing work.
+
+For this evaluation, I could move a list of unfinished inputs to another provider and keep the same H100 hardware, model and data revisions. Moving a training job at update 100 would have required a way to reconstruct the state needed for update 101.
+
+## Deploy and monitor a GPU job on Lor
+
+The two examples below are independent. Use this one to check GPU placement and gradient updates on Lor, or [run the MemCode pilot on Modal](#run-the-memcode-pilot-on-modal). Both launch commands can incur charges.
+
+I used SSH to prepare files on my Lor computer. To request a GPU worker and get a job ID I could track in [Lor Compute Jobs](https://lor.mirendil.dev/compute/allocations), I used `lor compute create`.
 
 ### Check the queue and the cost
 
@@ -45,10 +135,10 @@ lor compute clusters --gpu-models H100 |
   jq -r '.clusters[] | [.cluster_id, (.queue.queue_name // "NO QUEUE")] | @tsv'
 ```
 
-Use the first command to compare node sizes and prices. The second pairs each cluster ID with your organization’s queue. Skip rows marked `NO QUEUE`. I once saw B300s listed in US East, but my organization had no queue there. Changing the PyTorch image would have had no effect on that rejection.
+Use the first command to compare node sizes and prices. The second pairs each cluster ID with your organization’s queue. Skip rows marked `NO QUEUE`.
 
 :::caution[Check the whole node before submitting]
-On Lor, my organization paid for the whole node while it held GPUs there. A single GPU alone on an eight-GPU node can cost eight GPU-hours per hour. Check the current node size, tier and estimate before approving a job. Both launch examples below can incur charges.
+On Lor, my organization paid for the whole node while it held GPUs there. Running a single GPU alone on an eight-GPU node for 15 minutes would cost two GPU-hours. Check the node size, tier and estimate before approving a job.
 :::
 
 ### Send a training command to the worker
@@ -115,37 +205,15 @@ lor compute logs --job-id "$JOB_ID" --follow | tee worker.log
 
 On Lor-managed clusters, `utilization_percent` helps distinguish a busy GPU from one waiting on input. A busy GPU could still be initializing the model. Look for increasing step numbers to confirm training.
 
-I once started a timer when I submitted Fast KVzip. Most of the window went to queueing, so the timer stopped a benchmark that had finally begun producing results. I now set a separate limit on how long I will wait for placement. Lor’s `--max-runtime-seconds` applies to each attempt once its command starts. Preemption can still trigger another attempt with `--max-restarts 0`.
+Lor’s `--max-runtime-seconds` applies to each attempt once its command starts. Preemption can still trigger another attempt with `--max-restarts 0`.
 
 To cancel, run `lor compute stop --job-id "$JOB_ID" --request-key "$(uuidgen)"`. Repeat the status check until the job is terminal and the allocation is released. Check metered spend across attempts before starting another one.
 
-## Train MemCode on Modal
+## Run the MemCode pilot on Modal
 
-For the [MemCode submission](https://huggingface.co/spaces/binzhango/neurips-2026-memcode-reproduction/tree/c4daa835f30a3a46ddf28a8de813eda5d146adbb), I wanted to know whether the released training loop could learn from dialogue and save usable weights. The Lor pilot waited without getting a GPU. On Modal I ran a bounded version of the loop on one A100 with 80 GB of memory.
+When the MemCode job waited on Lor without getting a GPU, I reused the training loop inside a Modal function. The [submitted pilot](https://huggingface.co/spaces/binzhango/neurips-2026-memcode-reproduction/tree/c4daa835f30a3a46ddf28a8de813eda5d146adbb) pins the DailyDialog and T5-base revisions and seeds Python and PyTorch with `20261201`.
 
-### What counts as one update?
-
-The [data loader](https://github.com/Carry-LX/MemCode/blob/7a7257b53a396cd3b7a500977e94f8d27976e6f4/vqvae_training/train_vqvae.py) takes two consecutive turns as context and the next turn as the target. A four-turn conversation produces two overlapping examples. Here is an invented dialogue.
-
-```text
-A   Are you taking the train?
-B   Yes, the six o’clock one.
-C   Which platform?
-D   Platform four.
-
-Input A + B  →  predict C
-Input B + C  →  predict D
-```
-
-The pilot checked that 11,118 DailyDialog training conversations yielded 64,934 pairs. It pinned the dataset and T5-base revisions and seeded Python and PyTorch with `20261201`.
-
-The [V10 model](https://github.com/Carry-LX/MemCode/blob/7a7257b53a396cd3b7a500977e94f8d27976e6f4/src/utils/vqvae_t5_v10.py) compresses T5’s encoder output and maps each vector to one of 1,024 learned entries in a **codebook**. The decoder uses the resulting vectors to predict the response. The loss combines the token prediction error with a vector quantization term.
-
-Each forward pass processes 16 pairs. The loop accumulates gradients over two batches, clips the gradient norm to 1.0 and calls AdamW once. That makes **32 pairs per update**. The last recorded row says `step=199` and `global_step=100` because the batch counter starts at zero and the optimizer advances every other batch.
-
-The loop uses separate target learning rates of `1e-4` for T5 and `1e-3` for the other parameters. It schedules a 10% warmup followed by cosine decay across ten epochs. My 100-update pilot stopped during warmup, well before the first epoch ended.
-
-### Prepare the image and launch
+### Prepare the image
 
 The public Space includes the training scripts and lockfile. With Git, Python 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installation/), check out the submitted revision and load the local Modal client.
 
@@ -192,24 +260,7 @@ modal app logs "$APP_ID" --show-function-call-id --follow
 
 Look for the device line first, then the update counter if you added the print. With the unchanged script, the final worker line starts with `LOR_RECORD vq_100_updates.json`. That line appears **before** the checkpoint save. If you need to abort, use `modal app stop "$APP_ID"` and repeat the container check. Stopping early loses this pilot’s in-memory progress.
 
-## Read the training results
-
-You can inspect the [recorded CSV](https://huggingface.co/spaces/binzhango/neurips-2026-memcode-reproduction/blob/c4daa835f30a3a46ddf28a8de813eda5d146adbb/results/modal-v10/training_metrics.csv) without renting a GPU. From `reproduction`, open `../results/modal-v10/training_metrics.csv`. Here are four of the ten rows.
-
-| Update | Total loss | Unique codes in batch | T5 learning rate |
-| ---: | ---: | ---: | ---: |
-| 10 | 183.2204 | 226 | 4.93e-7 |
-| 40 | 104.4600 | 77 | 1.97e-6 |
-| 70 | 67.9818 | 58 | 3.45e-6 |
-| 100 | 32.6591 | 37 | 4.93e-6 |
-
-The [worker log](https://huggingface.co/spaces/binzhango/neurips-2026-memcode-reproduction/blob/c4daa835f30a3a46ddf28a8de813eda5d146adbb/logs/cloud/20261204T030810Z-r0kQOj/output.log) measures 40.27 seconds between updates 10 and 100. That works out to about **2.23 updates per second** over those 90 updates. Image build, downloads, codebook initialization and the first ten updates fall outside that window.
-
-Loss fell, but the last sampled batch also used just 37 of 1,024 codes. Each row describes one batch. To tell whether the model consistently relies on too few codes, I would count code usage over a fixed validation set across checkpoints. The pilot alone cannot establish that the codebook collapsed or that answer accuracy improved.
-
-### Verify the checkpoint after a client error
-
-The worker wrote the weights, metrics and a JSON receipt, then called `volume.commit()`. The PyTorch version in the reply was a Python object that required `torch` to decode. My local environment only had the client dependencies, so it raised `DeserializationError`. The current launcher converts it to a plain string with `str(torch.__version__)`.
+### Verify the checkpoint independently
 
 I checked the [Volume](https://modal.com/docs/cli/latest/volume) independently. For your own run, match the call ID from the logs to the directory listing. Download the three files into a fresh local directory.
 
@@ -248,28 +299,11 @@ assert all(math.isfinite(float(r["total_loss"])) for r in rows)
 print("Verified weights and 100 updates")
 ```
 
-The [public receipt](https://huggingface.co/spaces/binzhango/neurips-2026-memcode-reproduction/blob/c4daa835f30a3a46ddf28a8de813eda5d146adbb/results/modal-v10/checkpoint.json) records the size and digest of my weights. The weights stayed in the private Volume. The pilot saved `model.state_dict()` only. For an exact training restart, also save optimizer and scheduler state, random generator states and the data position at a completed update.
-
-## Resume a benchmark across providers
-
-Fast KVzip gave me a different recovery problem. It benchmarks inference, so each measurement can stand on its own. One pass covered 100 contexts, two methods and four cache retention ratios. That gave me 800 measurements, each with five answers to check.
-
-I identified each result by `(repeat, context, method, ratio)`. The [Modal runner](https://huggingface.co/spaces/binzhango/neurips-2026-fastkvzip-reproduction/blob/d65ace24ec370f2b372eb2937dd72791a4402475/reproduction/papers/2601.17668/modal_resume.py) read a list of verified IDs from Lor, warmed up both methods and skipped the IDs already present. Each worker committed its output after each completed measurement.
-
-| Stopping point | New measurements | Still missing |
-| --- | ---: | ---: |
-| Lor H100 runs | 129 | 671 |
-| First Modal pause | 327 | 344 |
-| Remaining Modal runs | 344 | 0 |
-
-The last worker only needed three KVzip measurements at 40% retention, for contexts 95, 96 and 98. That is the benefit of saving individual results. A count of 797 would have told me how much was missing. The IDs told me exactly what to launch.
-
-I recovered all [800 H100 measurements](https://huggingface.co/datasets/binzhango/neurips-2026-fastkvzip-measurements). Three of the KVzip baseline accuracies still differed from the paper, and MemCode still needed the full training schedule and answer-accuracy comparison. The hackathon marked all five of my entries complete. Both of these research claims remained inconclusive.
+My [public receipt](https://huggingface.co/spaces/binzhango/neurips-2026-memcode-reproduction/blob/c4daa835f30a3a46ddf28a8de813eda5d146adbb/results/modal-v10/checkpoint.json) records 914,576,946 bytes. The weights stayed in the private Volume. This check catches a damaged download or missing metric rows.
 
 ## Takeaways
 
-**Before retrying, check the last thing the worker saved.** On Lor, check placement before debugging Python. On Modal, read the Volume before assuming a client error erased the run.
-
-For independent evaluations, save each result under a stable ID. For training, save enough state to reproduce the next optimizer update.
-
-If one provider already has the capacity you need, keep the run there. Moving between providers was worthwhile for Fast KVzip because I could carry over 129 verified results and name every missing one.
+- **Check before retrying.** Lor accepted my job before assigning a GPU. Modal saved my weights before the client failed.
+- **Read loss in context.** Loss fell during warmup, less than 5% into one epoch. Answer accuracy was still unknown.
+- **Test a restart early.** I’d restore update 10 on a fresh worker and compare update 11 against an uninterrupted run using the same batches.
+- **Save each result by ID.** At 797 of 800 measurements, I knew exactly which three to rerun.
