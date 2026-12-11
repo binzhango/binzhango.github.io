@@ -6,6 +6,7 @@ const pages = [
   '/posts/2026/09-23-rag-engineering-10-security-governance/',
   '/posts/2025/09-29-langchain/',
   '/collections/rag-engineering/',
+  '/posts/2026/12-10-cloud-gpu-training-lor-modal/',
 ];
 
 for (const width of [375, 1440]) for (const theme of ['light', 'dark']) {
@@ -367,10 +368,14 @@ test('the archive is a compact index, distinct from the paginated blog listing',
   await expect(page.locator('.archive-row p')).toHaveCount(0);
   const first = (await rows.first().boundingBox())!;
   expect(first.height).toBeLessThan(60);
-  // Newest first inside a year, with no pinned post on top.
-  const dates = await page.locator('#y2026 time').evaluateAll(nodes => nodes.map(node => node.getAttribute('datetime')!));
+  // Newest first across the entire archive, with no pinned post on top.
+  const dates = await rows.locator('time').evaluateAll(nodes => nodes.map(node => node.getAttribute('datetime')!));
+  expect(dates).toHaveLength(await rows.count());
   expect(dates).toEqual([...dates].sort().reverse());
-  await expect(rows.first().locator('.archive-row__title')).toHaveAccessibleName('Choosing a model API');
+  await expect(page.locator('.archive-row__title[href="/posts/2026/12-10-cloud-gpu-training-lor-modal/"]'))
+    .toHaveAccessibleName('Cloud GPU training with Lor and Modal');
+  await expect(page.locator('.archive-row__title[href="/posts/2026/11-17-understanding-model-apis/"]'))
+    .toHaveAccessibleName('Choosing a model API');
   // Series posts keep their full title as the accessible name.
   await expect(page.locator('.archive-row__title[href="/posts/2026/09-23-rag-engineering-10-security-governance/"]'))
     .toHaveAccessibleName('RAG Engineering 10: Secure and Operate a RAG System');
