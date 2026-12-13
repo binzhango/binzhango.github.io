@@ -2602,6 +2602,24 @@ pre[data-language]:not(.astryx-code-block) code,
     white-space: normal;
     word-break: normal;
 }
+/* Short data tables can fit the reading column at their intrinsic widths.
+   Keep the scroll region available if a value really is too wide. */
+.post-content[data-compact-tables] .table-scroll :is(table, th, td) {
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+}
+.post-content[data-compact-tables] .table-scroll::before {
+    box-sizing: border-box;
+}
+@media (max-width: 640px) {
+    .post-content[data-compact-tables] .table-scroll table {
+        font-size: 0.875rem;
+        line-height: 1.4;
+    }
+    .post-content[data-compact-tables] .table-scroll :is(th, td) {
+        padding: 0.625rem clamp(0.375rem, 1.8vw, 0.75rem);
+    }
+}
 .post-content thead :is(strong, b, em, a, code) {
     color: inherit !important;
 }

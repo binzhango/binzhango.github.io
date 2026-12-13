@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 276">
+  <!-- Rounded cumulative estimates at selected main-agent calls, ending at the final priced call. -->
+  <path class="dg-edge" opacity=".65" d="M28 226H222"/>
+  <text class="dg-label" transform="translate(21 230) scale(1.05)" text-anchor="end">$0</text>
+  <path class="dg-edge" opacity=".23" d="M28 184H222"/>
+  <text class="dg-label" transform="translate(21 188) scale(1.05)" text-anchor="end">$1</text>
+  <path class="dg-edge" opacity=".23" d="M28 142H222"/>
+  <text class="dg-label" transform="translate(21 146) scale(1.05)" text-anchor="end">$2</text>
+  <path class="dg-edge" opacity=".23" d="M28 100H222"/>
+  <text class="dg-label" transform="translate(21 104) scale(1.05)" text-anchor="end">$3</text>
+  <path class="dg-edge" opacity=".23" d="M28 58H222"/>
+  <text class="dg-label" transform="translate(21 62) scale(1.05)" text-anchor="end">$4</text>
+  <path class="dg-edge" opacity=".23" d="M28 16H222"/>
+  <text class="dg-label" transform="translate(21 20) scale(1.05)" text-anchor="end">$5</text>
+  <path class="dg-edge" d="M28 226v4"/>
+  <text class="dg-label" transform="translate(28 246) scale(1.05)" text-anchor="middle">1</text>
+  <path class="dg-edge" d="M64.7 226v4"/>
+  <text class="dg-label" transform="translate(64.7 246) scale(1.05)" text-anchor="middle">15</text>
+  <path class="dg-edge" d="M104.03 226v4"/>
+  <text class="dg-label" transform="translate(104.03 246) scale(1.05)" text-anchor="middle">30</text>
+  <path class="dg-edge" d="M143.35 226v4"/>
+  <text class="dg-label" transform="translate(143.35 246) scale(1.05)" text-anchor="middle">45</text>
+  <path class="dg-edge" d="M182.68 226v4"/>
+  <text class="dg-label" transform="translate(182.68 246) scale(1.05)" text-anchor="middle">60</text>
+  <path class="dg-edge" d="M222 226v4"/>
+  <text class="dg-label" transform="translate(222 246) scale(1.05)" text-anchor="middle">75</text>
+  <text class="dg-title" transform="translate(125 267)" text-anchor="middle">Main model call</text>
+  <g class="dg-edge">
+    <path d="M28 221.8 L35.86 213.4 L38.49 211.72 L51.59 203.32 L64.7 177.7 L77.81 165.94 L90.92 155.86 L104.03 143.68 L117.14 132.76 L130.24 121 L143.35 108.82 L156.46 95.8 L169.57 81.94 L182.68 69.34 L195.78 55.9 L208.89 43.72 L222 31.12" stroke-width="2.6" fill="none"/>
+    <circle class="dg-head" cx="222" cy="31.12" r="2.6"/>
+  </g>
+  <text class="dg-title" transform="translate(232 30.12)" text-anchor="start">Total</text>
+  <text class="dg-label" transform="translate(232 45.120000000000005) scale(1.12)" text-anchor="start">$4.64</text>
+  <g class="dg-node--key">
+    <path d="M28 226 L35.86 219.7 L38.49 218.86 L51.59 214.66 L64.7 197.86 L77.81 191.98 L90.92 185.68 L104.03 176.44 L117.14 170.14 L130.24 163 L143.35 155.44 L156.46 148.3 L169.57 140.32 L182.68 132.76 L195.78 124.36 L208.89 115.96 L222 107.56" stroke-width="2.8" fill="none"/>
+    <circle cx="222" cy="107.56" r="2.6"/>
+  </g>
+  <text class="dg-title" transform="translate(232 106.56)" text-anchor="start">History</text>
+  <text class="dg-label" transform="translate(232 121.56) scale(1.12)" text-anchor="start">$2.82</text>
+  <g class="dg-edge">
+    <path d="M28 221.8 L35.86 220.54 L38.49 220.12 L51.59 217.6 L64.7 211.72 L77.81 209.2 L90.92 207.1 L104.03 204.58 L117.14 202.48 L130.24 199.96 L143.35 197.44 L156.46 195.34 L169.57 192.82 L182.68 190.72 L195.78 188.2 L208.89 185.68 L222 183.58" stroke-width="1.6" fill="none"/>
+    <circle class="dg-head" cx="222" cy="183.58" r="2.6"/>
+  </g>
+  <text class="dg-title" transform="translate(232 182.58)" text-anchor="start">Prefix</text>
+  <text class="dg-label" transform="translate(232 197.58) scale(1.12)" text-anchor="start">$1.01</text>
+</svg>

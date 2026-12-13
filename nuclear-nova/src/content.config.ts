@@ -73,6 +73,7 @@ const blog = defineCollection({
     author: z.string().optional(),
     authors: z.union([z.array(z.string()), z.string()]).optional(),
     pin: z.boolean().optional(),
+    compactTables: z.boolean().optional(),
   }),
 });
 
