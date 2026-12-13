@@ -148,7 +148,7 @@ const tocHeadings = sectionHeadings.length > 0 ? sectionHeadings : headings.filt
         </details>
       </div> : tocHeadings.length > 0 && <div class="post-mobile-contents"><TableOfContents headings={tocHeadings} mode="mobile" /></div>}
 
-      <section class="post-content" data-series={isRagSeries ? 'rag-engineering' : undefined}>
+      <section class="post-content" data-series={isRagSeries ? 'rag-engineering' : undefined} data-compact-tables={post.data.compactTables || undefined}>
         <Content />
         {isInterview && <InterviewBank questions={interviewQuestions} />}
       </section>

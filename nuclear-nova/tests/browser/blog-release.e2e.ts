@@ -20,6 +20,14 @@ for (const width of [375, 1440]) for (const theme of ['light', 'dark']) {
       const widthCheck = await page.evaluate(() => ({ viewport: innerWidth, page: document.documentElement.scrollWidth }));
       expect(widthCheck.page <= widthCheck.viewport, path).toBe(true);
       if (index < 3) await expect(page.locator('article.post')).toBeVisible();
+      if (path.endsWith('/12-12-harnesstax-codex-session/')) {
+        const regions = page.locator('.post-content .table-scroll');
+        await expect(regions.first()).toBeVisible();
+        const overflow = await regions.evaluateAll(tables =>
+          tables.filter(table => table.scrollWidth > table.clientWidth + 1).map(table => table.getAttribute('aria-label'))
+        );
+        expect(overflow, 'All session metrics should fit without horizontal scrolling').toEqual([]);
+      }
     }
   });
 }
