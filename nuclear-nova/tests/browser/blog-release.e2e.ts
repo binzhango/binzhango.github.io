@@ -7,6 +7,7 @@ const pages = [
   '/posts/2025/09-29-langchain/',
   '/collections/rag-engineering/',
   '/posts/2026/12-10-cloud-gpu-training-lor-modal/',
+  '/posts/2026/12-12-harnesstax-codex-session/',
 ];
 
 for (const width of [375, 1440]) for (const theme of ['light', 'dark']) {

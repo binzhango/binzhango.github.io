@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 384">
+  <!-- Costs use the session report’s disjoint categories. Bar lengths are proportional to share of the priced total. -->
+  <text class="dg-track" transform="translate(10 18) scale(1.06)" text-anchor="start">Source</text>
+  <text class="dg-track" transform="translate(237 18) scale(1.06)" text-anchor="end">Cost</text>
+  <text class="dg-track" transform="translate(310 18) scale(1.06)" text-anchor="end">Share</text>
+  <path class="dg-edge" opacity=".35" d="M10 29H310"/>
+  <text class="dg-title" transform="translate(10 50)" text-anchor="start">Tool outputs</text>
+  <path class="dg-edge" opacity=".3" d="M10 63H310"/>
+  <g class="dg-node--key"><path fill="none" stroke-width="6" d="M10 63h162.9"/></g>
+  <text class="dg-title" transform="translate(237 50)" text-anchor="end">$2.52</text>
+  <text class="dg-label" transform="translate(310 50) scale(1.13)" text-anchor="end">54.3%</text>
+  <text class="dg-title" transform="translate(10 94)" text-anchor="start">New model output</text>
+  <path class="dg-edge" opacity=".3" d="M10 107H310"/>
+  <rect class="dg-head" x="10" y="104" width="45.6" height="6"/>
+  <text class="dg-title" transform="translate(237 94)" text-anchor="end">$0.70</text>
+  <text class="dg-label" transform="translate(310 94) scale(1.13)" text-anchor="end">15.2%</text>
+  <text class="dg-title" transform="translate(10 138)" text-anchor="start">Instructions</text>
+  <path class="dg-edge" opacity=".3" d="M10 151H310"/>
+  <rect class="dg-head" x="10" y="148" width="33.9" height="6"/>
+  <text class="dg-title" transform="translate(237 138)" text-anchor="end">$0.53</text>
+  <text class="dg-label" transform="translate(310 138) scale(1.13)" text-anchor="end">11.3%</text>
+  <text class="dg-title" transform="translate(10 182)" text-anchor="start">Tool definitions</text>
+  <path class="dg-edge" opacity=".3" d="M10 195H310"/>
+  <rect class="dg-head" x="10" y="192" width="19.2" height="6"/>
+  <text class="dg-title" transform="translate(237 182)" text-anchor="end">$0.30</text>
+  <text class="dg-label" transform="translate(310 182) scale(1.13)" text-anchor="end">6.4%</text>
+  <text class="dg-title" transform="translate(10 226)" text-anchor="start">Earlier replies</text>
+  <path class="dg-edge" opacity=".3" d="M10 239H310"/>
+  <rect class="dg-head" x="10" y="236" width="18.3" height="6"/>
+  <text class="dg-title" transform="translate(237 226)" text-anchor="end">$0.28</text>
+  <text class="dg-label" transform="translate(310 226) scale(1.13)" text-anchor="end">6.1%</text>
+  <text class="dg-title" transform="translate(10 270)" text-anchor="start">System prompt</text>
+  <path class="dg-edge" opacity=".3" d="M10 283H310"/>
+  <rect class="dg-head" x="10" y="280" width="12.3" height="6"/>
+  <text class="dg-title" transform="translate(237 270)" text-anchor="end">$0.19</text>
+  <text class="dg-label" transform="translate(310 270) scale(1.13)" text-anchor="end">4.1%</text>
+  <text class="dg-title" transform="translate(10 314)" text-anchor="start">My prompts</text>
+  <path class="dg-edge" opacity=".3" d="M10 327H310"/>
+  <rect class="dg-head" x="10" y="324" width="7.2" height="6"/>
+  <text class="dg-title" transform="translate(237 314)" text-anchor="end">$0.11</text>
+  <text class="dg-label" transform="translate(310 314) scale(1.13)" text-anchor="end">2.4%</text>
+  <text class="dg-title" transform="translate(10 358)" text-anchor="start">Earlier reasoning</text>
+  <path class="dg-edge" opacity=".3" d="M10 371H310"/>
+  <rect class="dg-head" x="10" y="368" width="0.9" height="6"/>
+  <text class="dg-title" transform="translate(237 358)" text-anchor="end">$0.01</text>
+  <text class="dg-label" transform="translate(310 358) scale(1.13)" text-anchor="end">0.3%</text>
+</svg>
